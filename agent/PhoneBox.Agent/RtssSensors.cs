@@ -47,6 +47,7 @@ internal static class RtssSensors
     internal const int MaxArrOffset = 64 * 1024 * 1024;
     internal const double MaxPlausibleFps = 2000.0;
     internal const uint StaleEntryMs = 2_000;         // entries older than ~2 s are treated as not drawing
+    internal const uint MaxFrameWindowMs = 60_000;    // upper bound for dwTime1 - dwTime0 (handles 32-bit rollover)
 
     internal static string Code(RtssStatus status) => status switch
     {
@@ -185,9 +186,10 @@ internal static class RtssSensors
             var time1 = U32(mem, o + 4 + NameLength + 8);
             var frames = U32(mem, o + 4 + NameLength + 12);
 
-            if (frames == 0 || time1 <= time0)
+            var windowMs = unchecked(time1 - time0);
+            if (frames == 0 || windowMs == 0 || windowMs > MaxFrameWindowMs)
             {
-                // Process exists in RTSS, no frame window yet.
+                // Process exists in RTSS, no valid frame window yet.
                 firstPid ??= pid;
                 firstApp ??= name;
                 continue;
@@ -197,15 +199,14 @@ internal static class RtssSensors
             if (nowTickMs is { } tick && unchecked(tick - time1) > StaleEntryMs)
                 continue;
 
-            var windowMs = time1 - time0;
             var fps = 1000.0 * frames / windowMs;
             if (!double.IsFinite(fps) || fps <= 0 || fps > MaxPlausibleFps) continue;
 
             var roundedFps = Math.Round(fps, 1);
             var ftMs = Math.Round(1000.0 / fps, 1);
 
-            // Prefer the most recently updated drawing entry; break ties by higher FPS.
-            if (best is null || time1 > bestTime1 || (time1 == bestTime1 && roundedFps > (best.Fps ?? 0)))
+            // Prefer the most recently updated drawing entry (wraparound-safe); break ties by higher FPS.
+            if (best is null || IsNewer(time1, bestTime1) || (time1 == bestTime1 && roundedFps > (best.Fps ?? 0)))
             {
                 bestTime1 = time1;
                 best = new RtssReading(RtssStatus.Ok, roundedFps, name, pid, frames, time1, ftMs);
@@ -226,6 +227,8 @@ internal static class RtssSensors
         var sep = text.LastIndexOfAny(['\\', '/']);
         return sep >= 0 && sep + 1 < text.Length ? text[(sep + 1)..] : text;
     }
+
+    private static bool IsNewer(uint candidate, uint current) => unchecked((int)(candidate - current)) > 0;
 
     private static uint U32(ReadOnlySpan<byte> mem, int offset) => BinaryPrimitives.ReadUInt32LittleEndian(mem[offset..]);
 }

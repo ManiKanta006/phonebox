@@ -337,5 +337,43 @@ public sealed class RtssSensorsTests
         Assert.Equal(100.0, snap.Avg);
         Assert.Single(snap.Hist);
     }
+
+    [Fact]
+    public void GameNotDetectedForDifferentProcessResetsRetainedSession()
+    {
+        var session = new RtssFpsSession();
+        session.Measure();
+        session.Record(new RtssReading(RtssStatus.Ok, 120, "GameA.exe", 1001, Time1Ms: 1000), 1.0, 1000);
+
+        session.Record(new RtssReading(RtssStatus.GameNotDetected, App: "GameB.exe", ProcessId: 2002), 1.0, 2000);
+        var snap = session.Snapshot();
+        Assert.Equal("game_not_detected", snap.Status);
+        Assert.Equal("idle", snap.State);
+        Assert.Equal("GameB.exe", snap.App);
+        Assert.Equal(2002u, snap.ProcessId);
+        Assert.Equal(0, snap.Samples);
+        Assert.Equal(0.0, snap.MeasuredSec);
+        Assert.Null(snap.Avg);
+        Assert.Empty(snap.Hist);
+    }
+
+    [Fact]
+    public void FrameWindowAndRecencyHandle32BitTickRollover()
+    {
+        // Window crosses uint.MaxValue -> 0 (500 ms window, 60 frames -> 120.0 FPS).
+        var wrapWindow = Memory(new App(1, @"C:\Games\Wrap.exe", Time0: uint.MaxValue - 200, Time1: 299, Frames: 60));
+        var reading = RtssSensors.Parse(wrapWindow, nowTickMs: 400);
+        Assert.Equal(RtssStatus.Ok, reading.Status);
+        Assert.Equal(120.0, reading.Fps);
+
+        // Recency: entry after rollover (time1 = 100) is newer than entry before rollover (time1 = uint.MaxValue - 100).
+        var twoApps = Memory(
+            new App(10, @"C:\Games\Before.exe", Time0: uint.MaxValue - 1100, Time1: uint.MaxValue - 100, Frames: 60),
+            new App(20, @"C:\Games\After.exe", Time0: uint.MaxValue - 900, Time1: 100, Frames: 100));
+        var newest = RtssSensors.Parse(twoApps, nowTickMs: 200);
+        Assert.Equal(RtssStatus.Ok, newest.Status);
+        Assert.Equal("After.exe", newest.App);
+        Assert.Equal(20u, newest.ProcessId);
+    }
 }
 

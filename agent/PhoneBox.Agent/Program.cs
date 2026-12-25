@@ -1568,9 +1568,12 @@ bool PhoneMicCaptured(IServiceProvider sp, int localPort, string? authorization)
     localPort == usb.Port && sp.GetRequiredService<ConfigStore>().Get().PhoneMic.Bluetooth
     && sp.GetRequiredService<PhoneMic>().IsCaptured(usb.SerialsOf(authorization));
 
-app.MapPost("/api/games/rtss/measure", (RtssMonitor rtss) => Results.Json(rtss.Measure()));
-app.MapPost("/api/games/rtss/pause", (RtssMonitor rtss) => Results.Json(rtss.Pause()));
-app.MapPost("/api/games/rtss/new", (RtssMonitor rtss) => Results.Json(rtss.New()));
+app.MapPost("/api/games/rtss/measure", (ConfigStore cfg, RtssMonitor rtss) =>
+    RtssMonitor.WidgetShown(cfg.Get()) ? Results.Json(rtss.Measure()) : Results.NotFound());
+app.MapPost("/api/games/rtss/pause", (ConfigStore cfg, RtssMonitor rtss) =>
+    RtssMonitor.WidgetShown(cfg.Get()) ? Results.Json(rtss.Pause()) : Results.NotFound());
+app.MapPost("/api/games/rtss/new", (ConfigStore cfg, RtssMonitor rtss) =>
+    RtssMonitor.WidgetShown(cfg.Get()) ? Results.Json(rtss.New()) : Results.NotFound());
 
 app.MapGet("/api/state", (long? ev, HttpContext ctx) =>
     Results.Json(State(ctx.RequestServices, ev, !RequestGate.IsIosApp(ctx.Request.Headers), ctx.Request.Headers["X-PhoneBox-Device"].ToString(),

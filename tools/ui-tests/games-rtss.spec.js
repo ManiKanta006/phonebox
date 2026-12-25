@@ -38,8 +38,8 @@ test('RTSS buttons work and keep their DOM element identity across state updates
   await expect(btnPause).toBeEnabled();
   await expect(btnMeasure).toHaveAttribute('aria-pressed', 'true');
 
-  // Wait for at least one state tick so paintRtss runs again.
-  await page.waitForTimeout(1500);
+  // Wait for an observable state update (elapsed measurement timer) before checking DOM identity.
+  await expect(w.locator('.gm-tags')).toContainText(/\d+:\d{2}/);
   const sameAfterTick = await page.evaluate(() => (
     document.querySelector('[data-rtss-action="measure"]') === window.__rtssBtnM
     && document.querySelector('[data-rtss-action="pause"]') === window.__rtssBtnP

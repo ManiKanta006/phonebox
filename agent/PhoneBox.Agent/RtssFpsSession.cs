@@ -110,6 +110,16 @@ internal sealed class RtssFpsSession
             }
             else
             {
+                // If GameNotDetected names a different process than the retained session, reset the old session.
+                if (reading.Status == RtssStatus.GameNotDetected)
+                {
+                    var hadSessionGame = _sessionPid is not null || !string.IsNullOrEmpty(_sessionApp);
+                    var sameGame = reading.ProcessId == _sessionPid
+                        && string.Equals(reading.App, _sessionApp, StringComparison.OrdinalIgnoreCase);
+                    if (hadSessionGame && !sameGame)
+                        ResetSession(clearApp: true);
+                }
+
                 // Keep accumulated session stats (avg / lows / max / hist / measuredSec) until the user
                 // taps New or a different game starts drawing. Only clear live readout and stop measuring.
                 _fps = null;
@@ -254,7 +264,7 @@ public sealed class RtssMonitor(ConfigStore config, SystemMonitor systemMonitor)
 
     public RtssInfoSnapshot Info() => _session.Info();
 
-    public RtssSnapshot Measure() => _session.Measure();
+    public RtssSnapshot Measure() => WidgetShown(config.Get()) ? _session.Measure() : _session.Snapshot();
 
     public RtssSnapshot Pause() => _session.Pause();
 
