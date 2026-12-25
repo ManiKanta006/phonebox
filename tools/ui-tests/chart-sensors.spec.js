@@ -40,7 +40,7 @@ test('Pages shows Windows sensor setup and the state reported by the agent', asy
   await expect(help).toContainText('Options › Remote Web Server › Run on port 8085');
   await expect(help.getByRole('link', { name: 'LibreHardwareMonitor' })).toHaveAttribute('href',
     'https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases');
-  const status = help.getByRole('status');
+  const status = help.locator('#lhmStatus');
   await expect(status).toHaveText('Sensor source unavailable');
   await report('windows', 'connected', 'lhm');
   await expect(status).toHaveText('Sensor source connected');
