@@ -38,11 +38,12 @@ public sealed record RtssSnapshot(
 /// Keeps a rolling 60-second chart history and computes average, 1% low, 0.1% low, and max
 /// strictly over measured stretches (paused and idle intervals are excluded).
 /// </summary>
-internal sealed class RtssFpsSession
+internal sealed class RtssFpsSession(Func<uint, bool>? isRunning = null)
 {
     internal const int HistoryLength = 60;
     internal const int MaxMeasuredSamples = 36_000; // 10 hours at 1 Hz
 
+    private readonly Func<uint, bool> _isRunning = isRunning ?? IsRunning;
     private readonly Lock _lock = new();
     private readonly List<double> _measured = [];
     private readonly Queue<double> _hist = new(HistoryLength);
@@ -64,6 +65,11 @@ internal sealed class RtssFpsSession
         lock (_lock)
         {
             var now = nowMs ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            // A game that only stopped drawing (a loading screen, Alt+Tab) and one that was closed look the same in RTSS's
+            // memory, where an old entry can stay behind: whether the measured game's process still runs tells them apart.
+            var gameRuns = reading.Status is RtssStatus.NoGame or RtssStatus.GameNotDetected
+                && _sessionPid is { } pid && _isRunning(pid);
+            if (gameRuns) reading = reading with { Status = RtssStatus.GameNotDetected };
             _status = reading.Status;
             _updatedAt = now;
 
@@ -115,8 +121,7 @@ internal sealed class RtssFpsSession
                 // Never overwrite _app/_pid with a non-drawing process so stats stay paired with their game.
                 _fps = null;
                 _frameTimeMs = null;
-                // A game that only stopped drawing (a loading screen, Alt+Tab) goes on being measured once it draws again.
-                if (_state == RtssSessionState.Measuring && reading.Status != RtssStatus.GameNotDetected)
+                if (_state == RtssSessionState.Measuring && !gameRuns) // it goes on by itself once the game draws again
                     _state = RtssSessionState.Idle;
                 var hasSession = _sessionPid is not null || !string.IsNullOrEmpty(_sessionApp);
                 if (reading.Status == RtssStatus.GameNotDetected)
@@ -234,6 +239,12 @@ internal sealed class RtssFpsSession
             MeasuredSec: Math.Round(_measuredSec, 1),
             Hist: [.. _hist],
             UpdatedAt: _updatedAt);
+    }
+
+    private static bool IsRunning(uint pid)
+    {
+        try { using var process = System.Diagnostics.Process.GetProcessById((int)pid); return true; }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return false; }
     }
 
     private static string StateCode(RtssSessionState state) => state switch

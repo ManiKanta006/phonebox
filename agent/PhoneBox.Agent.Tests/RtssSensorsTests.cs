@@ -323,7 +323,7 @@ public sealed class RtssSensorsTests
     [Fact]
     public void GameNotDetectedKeepsAccumulatedSessionAndClearsLiveFps()
     {
-        var session = new RtssFpsSession();
+        var session = new RtssFpsSession(_ => true);
         session.Measure();
         session.Record(new RtssReading(RtssStatus.Ok, 100, "GameA.exe", 1001, Time1Ms: 1000), 1.0, 1000);
 
@@ -341,7 +341,8 @@ public sealed class RtssSensorsTests
     [Fact]
     public void GameNotDetectedForDifferentProcessKeepsRetainedSessionAndLabel()
     {
-        var session = new RtssFpsSession();
+        var running = true;
+        var session = new RtssFpsSession(pid => running && pid == 1001);
         session.Measure();
         session.Record(new RtssReading(RtssStatus.Ok, 120, "GameA.exe", 1001, Time1Ms: 1000), 1.0, 1000);
 
@@ -360,8 +361,41 @@ public sealed class RtssSensorsTests
         // the loading screen is over: it goes on without another tap, and closing the game ends it with the result kept
         session.Record(new RtssReading(RtssStatus.Ok, 60, "GameA.exe", 1001, Time1Ms: 9000), 1.0, 9000);
         Assert.Equal(("measuring", 2, 90.0), (session.Snapshot().State, session.Snapshot().Samples, session.Snapshot().Avg!.Value));
+        running = false;
         session.Record(new RtssReading(RtssStatus.NoGame), 1.0, 10_000);
         Assert.Equal(("idle", 2), (session.Snapshot().State, session.Snapshot().Samples));
+    }
+
+    // The readings come from Parse here, not from hand-made statuses: RTSS's memory is the same for a loading screen and
+    // for a closed game whose entry stayed behind.
+    [Theory]
+    [InlineData(true, "game_not_detected", "measuring")]
+    [InlineData(false, "no_game", "idle")]
+    public void AnOldEntryEndsMeasuringOnlyWhenTheGameWasClosed(bool running, string status, string state)
+    {
+        var session = new RtssFpsSession(_ => running);
+        session.Measure();
+        var mem = Memory(new App(100, @"C:\Games\Game.exe", Time0: 10_000, Time1: 11_000, Frames: 60));
+        session.Record(RtssSensors.Parse(mem, nowTickMs: 11_500), 1.0, 1000);
+        session.Record(RtssSensors.Parse(mem, nowTickMs: 20_000), 1.0, 9500);
+        var snap = session.Snapshot();
+        Assert.Equal((status, state, 1), (snap.Status, snap.State, snap.Samples));
+        Assert.Null(snap.Fps);
+        Assert.Equal(running ? "Game.exe" : null, snap.App);
+    }
+
+    [Fact]
+    public void OnlyARunningProcessCountsAsTheGame()
+    {
+        var self = (uint)Environment.ProcessId;
+        foreach (var (pid, state) in new[] { (self, "measuring"), (4_000_000_001u, "idle") })
+        {
+            var session = new RtssFpsSession();
+            session.Measure();
+            session.Record(new RtssReading(RtssStatus.Ok, 60, "Game.exe", pid, Time1Ms: 1000), 1.0, 1000);
+            session.Record(new RtssReading(RtssStatus.NoGame), 1.0, 2000);
+            Assert.Equal(state, session.Snapshot().State);
+        }
     }
 
     [Fact]

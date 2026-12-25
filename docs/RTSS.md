@@ -55,10 +55,11 @@ while `Idle` or `Paused`. The live FPS readout and 60-second chart continue upda
 ## Session retention and resets
 
 - **Game stopped drawing** (`game_not_detected`: a loading screen, Alt+Tab, a hang; the entry's `dwTime1` is more than
-  about 2 seconds behind the Windows tick clock): live `fps` / `frameTimeMs` clear and nothing is added. The state stays
-  as it was, so `Measuring` goes on by itself once the game draws again. The previous game's label is kept, so stats are
-  never paired with a different, non-drawing process.
-- **Game closed or RTSS stopped** (`no_game`, `not_running`, `not_installed`): the same, and `Measuring` ends (`Idle`).
+  about 2 seconds behind the Windows tick clock, and the game's process still runs): live `fps` / `frameTimeMs` clear and
+  nothing is added. The state stays as it was, so `Measuring` goes on by itself once the game draws again. The game's
+  label is kept, so stats are never paired with a different, non-drawing process.
+- **Game closed** (its process ended, also when RTSS keeps its old entry) **or RTSS stopped** (`no_game`, `not_running`,
+  `not_installed`): the same, and `Measuring` ends (`Idle`).
 - In both cases `AVG`, `1% low`, `0.1% low`, `MAX`, `samples`, `measuredSec` and the 60-second chart stay, so you can
   still read the result.
 - **Switched to a different actively drawing game/process (`Ok`):** clears the previous game's session values before
@@ -73,7 +74,7 @@ while `Idle` or `Paused`. The live FPS readout and 60-second chart continue upda
 | `not_installed` | `RTSS not installed` | Install RivaTuner Statistics Server on the Windows PC (or confirm it is in a standard Program Files folder / uninstall registry entry). |
 | `not_running` | `RTSS not running` | Start RTSS so it creates `RTSSSharedMemoryV2`. |
 | `no_game` | `No game` | Launch a game; RTSS reports `no_game` when no active process entry is present. |
-| `game_not_detected` | `Game not detected` | The process is listed by RTSS, but no frame timing window is available yet (for example on a launcher, splash screen, or paused overlay). |
+| `game_not_detected` | `Game not detected` | The game runs but draws nothing now (a loading screen, Alt+Tab), or RTSS lists a process without a frame timing window yet (a launcher or splash screen). |
 
 - **Stats (`AVG`, `1% low`, `0.1% low`, `MAX`) show `—`:** click **Measure** to begin recording a stretch. Live FPS shows
   even while `Idle`, but averages and lows stay blank until at least one sample is recorded while `Measuring`.
