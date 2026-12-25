@@ -168,6 +168,16 @@ internal sealed class RtssFpsSession
         }
     }
 
+    public RtssSnapshot Deactivate()
+    {
+        lock (_lock)
+        {
+            if (_state == RtssSessionState.Measuring)
+                _state = RtssSessionState.Idle;
+            return BuildSnapshot();
+        }
+    }
+
     private void ResetSession(bool clearApp)
     {
         _measured.Clear();
@@ -290,7 +300,12 @@ public sealed class RtssMonitor(ConfigStore config, SystemMonitor systemMonitor)
         {
             try
             {
-                if (systemMonitor.PanelReading && WidgetShown(config.Get()))
+                var shown = WidgetShown(config.Get());
+                if (!shown)
+                {
+                    _session.Deactivate();
+                }
+                else if (systemMonitor.PanelReading)
                 {
                     _session.Record(RtssSensors.Read(), 1.0);
                 }

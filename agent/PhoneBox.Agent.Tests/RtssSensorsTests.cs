@@ -376,5 +376,32 @@ public sealed class RtssSensorsTests
         Assert.Equal("After.exe", newest.App);
         Assert.Equal(20u, newest.ProcessId);
     }
+
+    [Fact]
+    public void DeactivatingEndsActiveMeasurementAndKeepsResult()
+    {
+        var session = new RtssFpsSession();
+        session.Measure();
+        session.Record(new RtssReading(RtssStatus.Ok, 120, "GameA.exe", 1001, Time1Ms: 1000), 1.0, 1000);
+        session.Record(new RtssReading(RtssStatus.Ok, 140, "GameA.exe", 1001, Time1Ms: 2000), 1.0, 2000);
+
+        // Disabling the last RTSS widget transitions Measuring -> Idle while keeping stats and label.
+        var afterDeactivate = session.Deactivate();
+        Assert.Equal("idle", afterDeactivate.State);
+        Assert.Equal("GameA.exe", afterDeactivate.App);
+        Assert.Equal(1001u, afterDeactivate.ProcessId);
+        Assert.Equal(2, afterDeactivate.Samples);
+        Assert.Equal(2.0, afterDeactivate.MeasuredSec);
+        Assert.Equal(130.0, afterDeactivate.Avg);
+        Assert.Equal(2, afterDeactivate.Hist.Count);
+
+        // Re-enabling RTSS later does NOT silently append to the old measurement until Measure is tapped again.
+        session.Record(new RtssReading(RtssStatus.Ok, 60, "GameA.exe", 1001, Time1Ms: 3000), 1.0, 3000);
+        var afterResume = session.Snapshot();
+        Assert.Equal("idle", afterResume.State);
+        Assert.Equal(2, afterResume.Samples);
+        Assert.Equal(2.0, afterResume.MeasuredSec);
+        Assert.Equal(130.0, afterResume.Avg);
+    }
 }
 
