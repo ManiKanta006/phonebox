@@ -115,7 +115,8 @@ internal sealed class RtssFpsSession
                 // Never overwrite _app/_pid with a non-drawing process so stats stay paired with their game.
                 _fps = null;
                 _frameTimeMs = null;
-                if (_state == RtssSessionState.Measuring)
+                // A game that only stopped drawing (a loading screen, Alt+Tab) goes on being measured once it draws again.
+                if (_state == RtssSessionState.Measuring && reading.Status != RtssStatus.GameNotDetected)
                     _state = RtssSessionState.Idle;
                 var hasSession = _sessionPid is not null || !string.IsNullOrEmpty(_sessionApp);
                 if (reading.Status == RtssStatus.GameNotDetected)

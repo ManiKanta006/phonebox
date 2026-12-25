@@ -330,7 +330,7 @@ public sealed class RtssSensorsTests
         session.Record(new RtssReading(RtssStatus.GameNotDetected, App: "GameA.exe", ProcessId: 1001), 1.0, 5000);
         var snap = session.Snapshot();
         Assert.Equal("game_not_detected", snap.Status);
-        Assert.Equal("idle", snap.State);
+        Assert.Equal("measuring", snap.State);
         Assert.Null(snap.Fps);
         Assert.Equal("GameA.exe", snap.App);
         Assert.Equal(1, snap.Samples);
@@ -348,7 +348,7 @@ public sealed class RtssSensorsTests
         session.Record(new RtssReading(RtssStatus.GameNotDetected, App: "GameB.exe", ProcessId: 2002), 1.0, 2000);
         var snap = session.Snapshot();
         Assert.Equal("game_not_detected", snap.Status);
-        Assert.Equal("idle", snap.State);
+        Assert.Equal("measuring", snap.State);
         Assert.Null(snap.Fps);
         Assert.Equal("GameA.exe", snap.App);
         Assert.Equal(1001u, snap.ProcessId);
@@ -356,6 +356,12 @@ public sealed class RtssSensorsTests
         Assert.Equal(1.0, snap.MeasuredSec);
         Assert.Equal(120.0, snap.Avg);
         Assert.Single(snap.Hist);
+
+        // the loading screen is over: it goes on without another tap, and closing the game ends it with the result kept
+        session.Record(new RtssReading(RtssStatus.Ok, 60, "GameA.exe", 1001, Time1Ms: 9000), 1.0, 9000);
+        Assert.Equal(("measuring", 2, 90.0), (session.Snapshot().State, session.Snapshot().Samples, session.Snapshot().Avg!.Value));
+        session.Record(new RtssReading(RtssStatus.NoGame), 1.0, 10_000);
+        Assert.Equal(("idle", 2), (session.Snapshot().State, session.Snapshot().Samples));
     }
 
     [Fact]

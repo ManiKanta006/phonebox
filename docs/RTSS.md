@@ -54,12 +54,13 @@ while `Idle` or `Paused`. The live FPS readout and 60-second chart continue upda
 
 ## Session retention and resets
 
-- **Game closed, paused, or stopped drawing** (`no_game`, `not_running`, `not_installed`, or `game_not_detected` —
-  including entries whose `dwTime1` is more than ~2 seconds behind the Windows tick clock): live `fps` / `frameTimeMs`
-  clear and measuring stops (`Idle` if it was `Measuring`; stays `Paused` if it was already `Paused`), **keeping** your
-  accumulated `AVG`, `1% low`, `0.1% low`, `MAX`, `samples`, `measuredSec`, and 60-second chart so you can still read
-  the result. On `game_not_detected`, the previous game's label is also kept so stats are never paired with a different
-  non-drawing process.
+- **Game stopped drawing** (`game_not_detected`: a loading screen, Alt+Tab, a hang; the entry's `dwTime1` is more than
+  about 2 seconds behind the Windows tick clock): live `fps` / `frameTimeMs` clear and nothing is added. The state stays
+  as it was, so `Measuring` goes on by itself once the game draws again. The previous game's label is kept, so stats are
+  never paired with a different, non-drawing process.
+- **Game closed or RTSS stopped** (`no_game`, `not_running`, `not_installed`): the same, and `Measuring` ends (`Idle`).
+- In both cases `AVG`, `1% low`, `0.1% low`, `MAX`, `samples`, `measuredSec` and the 60-second chart stay, so you can
+  still read the result.
 - **Switched to a different actively drawing game/process (`Ok`):** clears the previous game's session values before
   recording the new game.
 - **Manual New button:** clears measured samples, `AVG`, `1% low`, `0.1% low`, `MAX`, elapsed timer, and the 60-second
