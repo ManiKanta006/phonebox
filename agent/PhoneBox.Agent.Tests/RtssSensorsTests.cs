@@ -339,7 +339,7 @@ public sealed class RtssSensorsTests
     }
 
     [Fact]
-    public void GameNotDetectedForDifferentProcessResetsRetainedSession()
+    public void GameNotDetectedForDifferentProcessKeepsRetainedSessionAndLabel()
     {
         var session = new RtssFpsSession();
         session.Measure();
@@ -349,12 +349,13 @@ public sealed class RtssSensorsTests
         var snap = session.Snapshot();
         Assert.Equal("game_not_detected", snap.Status);
         Assert.Equal("idle", snap.State);
-        Assert.Equal("GameB.exe", snap.App);
-        Assert.Equal(2002u, snap.ProcessId);
-        Assert.Equal(0, snap.Samples);
-        Assert.Equal(0.0, snap.MeasuredSec);
-        Assert.Null(snap.Avg);
-        Assert.Empty(snap.Hist);
+        Assert.Null(snap.Fps);
+        Assert.Equal("GameA.exe", snap.App);
+        Assert.Equal(1001u, snap.ProcessId);
+        Assert.Equal(1, snap.Samples);
+        Assert.Equal(1.0, snap.MeasuredSec);
+        Assert.Equal(120.0, snap.Avg);
+        Assert.Single(snap.Hist);
     }
 
     [Fact]

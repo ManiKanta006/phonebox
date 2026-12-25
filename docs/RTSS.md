@@ -58,8 +58,10 @@ while `Idle` or `Paused`. The live FPS readout and 60-second chart continue upda
   including entries whose `dwTime1` is more than ~2 seconds behind the Windows tick clock): live `fps` / `frameTimeMs`
   clear and measuring stops (`Idle` if it was `Measuring`; stays `Paused` if it was already `Paused`), **keeping** your
   accumulated `AVG`, `1% low`, `0.1% low`, `MAX`, `samples`, `measuredSec`, and 60-second chart so you can still read
-  the result.
-- **Switched to a different game/process:** clears the previous game's session values before recording the new game.
+  the result. On `game_not_detected`, the previous game's label is also kept so stats are never paired with a different
+  non-drawing process.
+- **Switched to a different actively drawing game/process (`Ok`):** clears the previous game's session values before
+  recording the new game.
 - **Manual New button:** clears measured samples, `AVG`, `1% low`, `0.1% low`, `MAX`, elapsed timer, and the 60-second
   chart history, and sets the state back to `Idle` while keeping the active game label.
 

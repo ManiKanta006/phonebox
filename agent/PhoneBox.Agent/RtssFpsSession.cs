@@ -110,24 +110,32 @@ internal sealed class RtssFpsSession
             }
             else
             {
-                // If GameNotDetected names a different process than the retained session, reset the old session.
-                if (reading.Status == RtssStatus.GameNotDetected)
-                {
-                    var hadSessionGame = _sessionPid is not null || !string.IsNullOrEmpty(_sessionApp);
-                    var sameGame = reading.ProcessId == _sessionPid
-                        && string.Equals(reading.App, _sessionApp, StringComparison.OrdinalIgnoreCase);
-                    if (hadSessionGame && !sameGame)
-                        ResetSession(clearApp: true);
-                }
-
-                // Keep accumulated session stats (avg / lows / max / hist / measuredSec) until the user
-                // taps New or a different game starts drawing. Only clear live readout and stop measuring.
+                // Keep accumulated session stats (avg / lows / max / hist / measuredSec) and the retained game
+                // label until the user taps New or a different actively drawing (Ok) process starts.
+                // Never overwrite _app/_pid with a non-drawing process so stats stay paired with their game.
                 _fps = null;
                 _frameTimeMs = null;
                 if (_state == RtssSessionState.Measuring)
                     _state = RtssSessionState.Idle;
-                _app = reading.Status == RtssStatus.GameNotDetected ? reading.App : null;
-                _pid = reading.Status == RtssStatus.GameNotDetected ? reading.ProcessId : null;
+                var hasSession = _sessionPid is not null || !string.IsNullOrEmpty(_sessionApp);
+                if (reading.Status == RtssStatus.GameNotDetected)
+                {
+                    if (hasSession)
+                    {
+                        _app = _sessionApp;
+                        _pid = _sessionPid;
+                    }
+                    else
+                    {
+                        _app = reading.App;
+                        _pid = reading.ProcessId;
+                    }
+                }
+                else
+                {
+                    _app = null;
+                    _pid = null;
+                }
             }
         }
     }
