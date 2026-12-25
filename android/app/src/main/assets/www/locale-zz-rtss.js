@@ -19,6 +19,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).",
       "FPS source": "FPS source",
       "PhoneBox Games Tab collector (push)": "PhoneBox Games Tab collector (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, read-only)",
@@ -43,6 +44,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Bilgisayarda önde olan oyun: canlı FPS, kare süresi, en düşük değerler, grafik ve bilgisayarın donanımı. Değerler, lucasaz'ın PhoneBox Games Tab toplayıcısından (oturum ve oynama süresiyle) ya da Windows'ta RivaTuner Statistics Server'dan (RTSS) gelir.",
       "FPS source": "FPS kaynağı",
       "PhoneBox Games Tab collector (push)": "PhoneBox Games Tab toplayıcısı (gönderim)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, salt okunur)",
@@ -67,6 +69,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Das Spiel im Vordergrund auf dem Computer: aktuelle FPS, Frametime, Tiefstwerte, ein Diagramm und die Hardware des Computers. Die Werte kommen vom PhoneBox Games Tab Collector von lucasaz (mit Sitzung und Spielzeit) oder unter Windows vom RivaTuner Statistics Server (RTSS).",
       "FPS source": "FPS-Quelle",
       "PhoneBox Games Tab collector (push)": "PhoneBox Games Tab Collector (Push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, schreibgeschützt)",
@@ -91,6 +94,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Le jeu au premier plan sur l’ordinateur : FPS en direct, temps d’image, valeurs basses, un graphique et le matériel de l’ordinateur. Les valeurs viennent du collecteur PhoneBox Games Tab de lucasaz (avec session et temps de jeu) ou, sous Windows, de RivaTuner Statistics Server (RTSS).",
       "FPS source": "Source FPS",
       "PhoneBox Games Tab collector (push)": "Collecteur PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, lecture seule)",
@@ -115,6 +119,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "El juego en primer plano en el ordenador: FPS en directo, tiempo de fotograma, mínimos, un gráfico y el hardware del ordenador. Los valores vienen del colector PhoneBox Games Tab de lucasaz (con sesión y tiempo de juego) o, en Windows, de RivaTuner Statistics Server (RTSS).",
       "FPS source": "Fuente de FPS",
       "PhoneBox Games Tab collector (push)": "Colector PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, solo lectura)",
@@ -139,6 +144,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Il gioco in primo piano sul computer: FPS in tempo reale, tempo di fotogramma, minimi, un grafico e l’hardware del computer. I valori arrivano dal raccoglitore PhoneBox Games Tab di lucasaz (con sessione e tempo di gioco) o, su Windows, da RivaTuner Statistics Server (RTSS).",
       "FPS source": "Fonte FPS",
       "PhoneBox Games Tab collector (push)": "Collector PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, sola lettura)",
@@ -163,6 +169,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "O jogo em primeiro plano no computador: FPS em direto, tempo por fotograma, mínimos, um gráfico e o hardware do computador. Os valores vêm do coletor PhoneBox Games Tab de lucasaz (com sessão e tempo de jogo) ou, no Windows, do RivaTuner Statistics Server (RTSS).",
       "FPS source": "Fonte de FPS",
       "PhoneBox Games Tab collector (push)": "Coletor PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, só leitura)",
@@ -187,6 +194,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "O jogo em primeiro plano no computador: FPS ao vivo, tempo por quadro, mínimos, um gráfico e o hardware do computador. Os valores vêm do coletor PhoneBox Games Tab de lucasaz (com sessão e tempo de jogo) ou, no Windows, do RivaTuner Statistics Server (RTSS).",
       "FPS source": "Fonte de FPS",
       "PhoneBox Games Tab collector (push)": "Coletor PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, somente leitura)",
@@ -211,6 +219,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Jocul din prim-plan de pe computer: FPS în direct, timp pe cadru, minime, un grafic și hardware-ul computerului. Valorile vin de la colectorul PhoneBox Games Tab al lui lucasaz (cu sesiune și timp de joc) sau, pe Windows, de la RivaTuner Statistics Server (RTSS).",
       "FPS source": "Sursă FPS",
       "PhoneBox Games Tab collector (push)": "Colector PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, doar citire)",
@@ -235,6 +244,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "De game op de voorgrond op de computer: live FPS, frametijd, dieptepunten, een grafiek en de hardware van de computer. De waarden komen van de PhoneBox Games Tab-collector van lucasaz (met sessie en speeltijd) of, op Windows, van RivaTuner Statistics Server (RTSS).",
       "FPS source": "FPS-bron",
       "PhoneBox Games Tab collector (push)": "PhoneBox Games Tab-collector (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, alleen-lezen)",
@@ -259,6 +269,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Gra na pierwszym planie na komputerze: bieżące FPS, czas klatki, minima, wykres i podzespoły komputera. Wartości pochodzą z kolektora PhoneBox Games Tab autorstwa lucasaz (z sesją i czasem gry) lub, w systemie Windows, z RivaTuner Statistics Server (RTSS).",
       "FPS source": "Źródło FPS",
       "PhoneBox Games Tab collector (push)": "Kolektor PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, tylko odczyt)",
@@ -283,6 +294,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Игра на переднем плане на компьютере: текущий FPS, время кадра, минимумы, график и оборудование компьютера. Значения берутся из сборщика PhoneBox Games Tab от lucasaz (с сеансом и временем игры) или, в Windows, из RivaTuner Statistics Server (RTSS).",
       "FPS source": "Источник FPS",
       "PhoneBox Games Tab collector (push)": "Сборщик PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, только чтение)",
@@ -307,6 +319,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Το παιχνίδι στο προσκήνιο του υπολογιστή: ζωντανά FPS, χρόνος καρέ, ελάχιστα, γράφημα και το υλικό του υπολογιστή. Οι τιμές προέρχονται από τον συλλέκτη PhoneBox Games Tab του lucasaz (με συνεδρία και χρόνο παιχνιδιού) ή, στα Windows, από το RivaTuner Statistics Server (RTSS).",
       "FPS source": "Πηγή FPS",
       "PhoneBox Games Tab collector (push)": "Συλλέκτης PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, μόνο ανάγνωση)",
@@ -331,6 +344,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Trò chơi đang ở phía trước trên máy tính: FPS trực tiếp, thời gian khung hình, mức thấp, biểu đồ và phần cứng của máy tính. Số liệu lấy từ bộ thu thập PhoneBox Games Tab của lucasaz (kèm phiên và thời gian chơi) hoặc, trên Windows, từ RivaTuner Statistics Server (RTSS).",
       "FPS source": "Nguồn FPS",
       "PhoneBox Games Tab collector (push)": "Trình thu thập PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, chỉ đọc)",
@@ -355,6 +369,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "电脑最前面的游戏：实时 FPS、帧时间、低帧、图表和电脑硬件。数据来自 lucasaz 的 PhoneBox Games Tab 采集器（含会话和游戏时长），在 Windows 上也可来自 RivaTuner Statistics Server (RTSS)。",
       "FPS source": "FPS 来源",
       "PhoneBox Games Tab collector (push)": "PhoneBox Games Tab 采集器（推送）",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server（Windows，只读）",
@@ -379,6 +394,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "パソコンの最前面のゲーム: リアルタイム FPS、フレーム時間、低い値、グラフ、パソコンのハードウェア。値は lucasaz 氏の PhoneBox Games Tab コレクター（セッションとプレイ時間付き）、または Windows では RivaTuner Statistics Server (RTSS) から取得します。",
       "FPS source": "FPS ソース",
       "PhoneBox Games Tab collector (push)": "PhoneBox Games Tab コレクター（プッシュ）",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server（Windows、読み取り専用）",
@@ -403,6 +419,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "컴퓨터 맨 앞의 게임: 실시간 FPS, 프레임 시간, 최저값, 그래프, 컴퓨터 하드웨어. 값은 lucasaz의 PhoneBox Games Tab 수집기(세션과 플레이 시간 포함) 또는 Windows의 RivaTuner Statistics Server(RTSS)에서 가져옵니다.",
       "FPS source": "FPS 소스",
       "PhoneBox Games Tab collector (push)": "PhoneBox Games Tab 수집기(푸시)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server(Windows, 읽기 전용)",
@@ -427,6 +444,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Game di depan pada komputer: FPS langsung, waktu frame, nilai terendah, grafik, dan perangkat keras komputer. Angkanya berasal dari kolektor PhoneBox Games Tab buatan lucasaz (dengan sesi dan waktu bermain) atau, di Windows, dari RivaTuner Statistics Server (RTSS).",
       "FPS source": "Sumber FPS",
       "PhoneBox Games Tab collector (push)": "Pengumpul PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, hanya baca)",
@@ -451,6 +469,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "เกมที่อยู่ด้านหน้าบนคอมพิวเตอร์: FPS สด เวลาต่อเฟรม ค่าต่ำสุด กราฟ และฮาร์ดแวร์ของคอมพิวเตอร์ ค่ามาจากตัวเก็บข้อมูล PhoneBox Games Tab ของ lucasaz (พร้อมเซสชันและเวลาเล่น) หรือบน Windows จาก RivaTuner Statistics Server (RTSS)",
       "FPS source": "แหล่ง FPS",
       "PhoneBox Games Tab collector (push)": "ตัวเก็บข้อมูล PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, อ่านอย่างเดียว)",
@@ -475,6 +494,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Гра на передньому плані на комп’ютері: поточний FPS, час кадру, мінімуми, графік і обладнання комп’ютера. Значення надходять зі збирача PhoneBox Games Tab від lucasaz (із сеансом і часом гри) або, у Windows, з RivaTuner Statistics Server (RTSS).",
       "FPS source": "Джерело FPS",
       "PhoneBox Games Tab collector (push)": "Збирач PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, лише читання)",
@@ -499,6 +519,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "कंप्यूटर पर सामने चल रहा गेम: लाइव FPS, फ़्रेम समय, न्यूनतम मान, चार्ट और कंप्यूटर का हार्डवेयर। मान lucasaz के PhoneBox Games Tab कलेक्टर (सत्र और खेलने के समय सहित) से या Windows पर RivaTuner Statistics Server (RTSS) से आते हैं।",
       "FPS source": "FPS स्रोत",
       "PhoneBox Games Tab collector (push)": "PhoneBox Games Tab कलेक्टर (पुश)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, केवल पढ़ने के लिए)",
@@ -523,6 +544,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "Hra v popředí na počítači: aktuální FPS, čas snímku, minima, graf a hardware počítače. Hodnoty pocházejí ze sběrače PhoneBox Games Tab od lucasaz (s relací a herním časem) nebo ve Windows z RivaTuner Statistics Server (RTSS).",
       "FPS source": "Zdroj FPS",
       "PhoneBox Games Tab collector (push)": "Sběrač PhoneBox Games Tab (push)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows, pouze pro čtení)",
@@ -547,6 +569,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "اللعبة الأمامية على الكمبيوتر: FPS مباشر وزمن الإطار وأدنى القيم ومخطط وعتاد الكمبيوتر. تأتي القيم من جامع PhoneBox Games Tab من lucasaz (مع الجلسة ووقت اللعب) أو، على Windows، من RivaTuner Statistics Server (RTSS).",
       "FPS source": "مصدر FPS",
       "PhoneBox Games Tab collector (push)": "جامع PhoneBox Games Tab (دفع)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows، للقراءة فقط)",
@@ -571,6 +594,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "بازی جلویی روی رایانه: FPS زنده، زمان فریم، کمترین‌ها، نمودار و سخت‌افزار رایانه. مقادیر از گردآورندهٔ PhoneBox Games Tab ساختهٔ lucasaz (همراه با نشست و زمان بازی) یا در Windows از RivaTuner Statistics Server (RTSS) می‌آیند.",
       "FPS source": "منبع FPS",
       "PhoneBox Games Tab collector (push)": "گردآور PhoneBox Games Tab (ارسال)",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server (Windows، فقط خواندنی)",
@@ -595,6 +619,7 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "s.rtss.rtss": "RTSS"
     },
     "catalog": {
+      "The game in front on the computer: live FPS, frame time, lows, a chart and the computer's hardware. The numbers come from the PhoneBox Games Tab collector by lucasaz (with session and play time) or, on Windows, from RivaTuner Statistics Server (RTSS).": "電腦最前面的遊戲：即時 FPS、影格時間、低影格、圖表和電腦硬體。數據來自 lucasaz 的 PhoneBox Games Tab 收集器（含工作階段和遊玩時間），在 Windows 上也可來自 RivaTuner Statistics Server (RTSS)。",
       "FPS source": "FPS 來源",
       "PhoneBox Games Tab collector (push)": "PhoneBox Games Tab 收集器（推送）",
       "RivaTuner Statistics Server (Windows, read-only)": "RivaTuner Statistics Server（Windows，唯讀）",
