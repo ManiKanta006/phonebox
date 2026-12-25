@@ -1634,6 +1634,18 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
 .cl-i { display: flex; align-items: center; gap: 9px; text-align: start; padding: 5px 8px; border-radius: 9px; background: rgba(255, 255, 255, .035); font-size: 13px; }
 .cl-box { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 5px; border: 1.5px solid var(--dim); display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #06080b; }
 .cl-i.done .cl-box { background: #22c55e; border-color: #22c55e; }
+.streaks .cl-i { position: relative; }
+.streaks .cl-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.streaks .cl-i.done .cl-t { text-decoration: none; }
+.cl-days { display: none; flex: none; }
+.cl-days i { width: 9px; height: 9px; margin-inline-start: 3px; border-radius: 3px; border: 1.5px solid var(--dim); }
+.cl-days i.on { background: #22c55e; border-color: #22c55e; }
+.cl-run { flex: none; min-width: 1.6em; text-align: end; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cl-i.done .cl-run { color: #22c55e; }
+/* green turns mid-grey on e-ink: the days and the number are drawn in the text colour there */
+body.e-ink .cl-days i.on { background: var(--text); border-color: var(--text); }
+body.e-ink .cl-i.done .cl-run { color: var(--text); }
+@container (min-width: 330px) { .cl-days { display: flex; } }
 .cl-i.done .cl-t { color: var(--muted); text-decoration: line-through; }
 
 /* ---------- battery, quota ring (dial widgets) ---------- */

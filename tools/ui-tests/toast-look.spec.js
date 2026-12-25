@@ -76,8 +76,10 @@ const lines = (locator) => locator.evaluate((el) => {
   const range = document.createRange();
   range.selectNodeContents(el);
   const box = el.getBoundingClientRect();
-  const tops = [...range.getClientRects()].filter((r) => r.width > 0 && r.bottom <= box.bottom + 2).map((r) => Math.round(r.bottom / 8));
-  return new Set(tops).size;
+  const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.bottom <= box.bottom + 2).sort((a, b) => a.bottom - b.bottom);
+  // the bold title and the text end a pixel or two apart on one line, and the banner is still sliding in: compare with the
+  // line before, not with fixed steps on the screen
+  return rects.filter((r, i) => i === 0 || r.bottom - rects[i - 1].bottom > r.height / 2).length;
 });
 
 test('a long message stays on one line at the default text size', async ({ page }) => {

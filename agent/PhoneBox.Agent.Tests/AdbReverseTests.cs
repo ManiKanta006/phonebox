@@ -1113,6 +1113,22 @@ public sealed class AdbReverseTests : IDisposable
         Assert.Contains("-s FAKE2 " + awake, calls);
     }
 
+    // Refused until the app enables its home entry: asked again after a pause, not every round.
+    [Fact]
+    public async Task ARefusedHomeScreenIsNotAskedAgainEveryRound()
+    {
+        var fake = FakeAdb(["FAKE1", "FAKE2"], "UsbFfs tcp:8765 tcp:8765", homeRefused: "FAKE1");
+        var path = Path.Combine(_dir, "config.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(new { adbPath = fake, display = new { homeScreen = true, keepAwake = false, followComputerLock = false } }));
+        using var adb = new AdbReverse(new ConfigStore(path), NullLogger<AdbReverse>.Instance);
+        const string home = "-s FAKE1 shell cmd package set-home-activity net.oxog.phonebox.deskpanel/.HomeAlias";
+        await Pass(adb);
+        await Pass(adb);
+        await Pass(adb);
+        Assert.Single(Calls(), c => c == home);
+        Assert.Contains("-s FAKE2 shell cmd package set-home-activity net.oxog.phonebox.deskpanel/.HomeAlias", Calls());
+    }
+
     /// <summary>
     /// A rule left by an agent on another port (--port) points the phone at a port nobody listens on; the agent must
     /// point it back at itself instead of taking any "tcp:8765" in the list for its own rule.

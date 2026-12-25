@@ -77,8 +77,19 @@ public static class PhoneDeviceSetup
                 return new(false, "The downloaded scrcpy-server is not the official 5.0.1 (SHA-256 differs); nothing was kept.");
             var target = ManagedServerPath(cfg);
             var tmp = target + ".part";
-            await File.WriteAllBytesAsync(tmp, bytes, ct);
-            File.Move(tmp, target, overwrite: true);
+            try
+            {
+                await File.WriteAllBytesAsync(tmp, bytes, ct);
+                File.Move(tmp, target, overwrite: true);
+            }
+            catch (Exception ex)
+            {
+                // a full disk, a folder that can't be written, a cancel: no half file is left next to the settings
+                try { File.Delete(tmp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                if (ex is IOException or UnauthorizedAccessException)
+                    return new(false, "Could not save scrcpy-server next to the settings: " + ex.Message);
+                throw;
+            }
             serverPath = null; // found next to the settings file without a path
         }
         else if (have != c.ServerPath) serverPath = null;

@@ -77,8 +77,12 @@ internal static class ToolProcess
         }
         catch (OperationCanceledException)
         {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
-            await process.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
+            // A tree kill can fail for part of the tree (AggregateException), for a process it may not end (Win32Exception),
+            // or because it ended meanwhile: the caller still gets the timeout, not that error.
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+            catch (Exception ex) when (ex is InvalidOperationException or AggregateException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+            try { await process.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5)); }
+            catch (TimeoutException) { } // not gone after the kill: the timeout below says what happened
             // bounded too: a child that outlived the kill could keep the pipes open
             try { await Task.WhenAll(output, error).WaitAsync(TimeSpan.FromSeconds(5)); }
             catch (Exception ex) when (ex is OperationCanceledException or TimeoutException) { }

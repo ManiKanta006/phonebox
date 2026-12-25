@@ -106,12 +106,18 @@ public sealed class MediaMonitor : BackgroundService
     /// when it cannot start. Replaced in tests; by default <c>playerctl --follow</c> when the real tools read (Linux).
     /// </summary>
     internal Func<Action<string>, Action, IDisposable?>? Follow { get; set; }
-    private readonly Func<Action<string>, Action, IDisposable?>? _linuxFollow = LinuxFollow();
+    private readonly Func<Action<string>, Action, IDisposable?>? _linuxFollow;
     private ChangeWatch? _follow; // made on the first request once the loop runs (tests set Follow after construction)
     private volatile bool _looping;
     private string? _followWoke; // the line that last woke the reader, and when (only the follower's reader thread)
     private long _followWokeAt;
     private volatile bool _disposed;
+    private readonly object _ignoredPlayersGate = new();
+    private readonly HashSet<string> _ignoredPlayers = [];
+    private sealed record PlayerctlStatuses(string Lines, bool Complete);
+    private PlayerctlStatuses? _playerctlStatuses;
+    private long _playerctlStatusReadAt = long.MinValue / 2;
+    private int _playerctlFollowerCrashed;
 
     public MediaMonitor(ILogger<MediaMonitor> log, ConfigStore? config = null) : this(log, null, config) { }
 
@@ -121,6 +127,7 @@ public sealed class MediaMonitor : BackgroundService
         _config = config;
         LocalArtWanted = () => LocalArtWantedBy(_config?.Get());
         _macMedia = macMedia ?? new MacMediaStream(log);
+        _linuxFollow = LinuxFollow();
         _macMedia.Updated += Wake;
     }
 
@@ -205,7 +212,8 @@ public sealed class MediaMonitor : BackgroundService
         var start = Follow ?? (ReadPlatform is null ? _linuxFollow : null);
         if (start is null || !_looping || _disposed) return null;
         // an end reads every second again at once
-        var watch = new ChangeWatch(start, FollowLine, WantedForMs, FollowRetryMs, started: () => _followWoke = null, ended: Wake);
+        var watch = new ChangeWatch(start, FollowLine, WantedForMs, FollowRetryMs, started: () => _followWoke = null, ended: Wake,
+            retryDelay: () => Interlocked.Exchange(ref _playerctlFollowerCrashed, 0) != 0 ? 0 : FollowRetryMs);
         if (Interlocked.CompareExchange(ref _follow, watch, null) is { } other) return other;
         if (_disposed) { watch.Dispose(); return null; } // stopped meanwhile
         return watch;
@@ -241,7 +249,11 @@ public sealed class MediaMonitor : BackgroundService
             var sampledAt = OperatingSystem.IsMacOS() && _macSystemMedia && LastSampleTicks != 0 ? LastSampleTicks : System.Diagnostics.Stopwatch.GetTimestamp();
             // the controls follow the player whose snapshot the phone sees, so they change over together (not while the
             // new player's artwork is still loading)
-            if (snap is null) { _shown = null; Art = null; _macArtKey = ""; _macArtEncoded = ""; _macPositionKey = ""; _artUrl = ""; _artRetryAt = 0; _artBackoff = 0; return; }
+            if (snap is null)
+            {
+                if (!_readFailed) { _shown = null; Art = null; _macArtKey = ""; _macArtEncoded = ""; _macPositionKey = ""; _artUrl = ""; _artRetryAt = 0; _artBackoff = 0; }
+                return;
+            }
             if (_macSystemMedia)
             {
                 _shown = new(snap with { ArtId = Art is null ? 0 : _artId, SampledAt = sampledAt }, null);
@@ -296,37 +308,147 @@ public sealed class MediaMonitor : BackgroundService
             if (!_warned) { _warned = true; log.LogInformation("media: install playerctl to show and control what is playing (sudo apt install playerctl)"); }
             return (null, "");
         }
+        RefreshIgnoredPlayers();
+        var previous = _readPlayer ?? _shown?.Player;
         // every player, not playerctl's default one: without playerctld that is simply the first on the bus, so a paused
         // browser tab hid the music playing in another player, and play/pause went to the tab
-        // kept whatever the exit code: playerctl prints the players it could read, then exits 1 when another one fails (a
+        var result = Sh.RunKeepingResult("playerctl", PlayerctlReadArgs("--all-players", "metadata", "--format", PlayerctlFormat));
+        if (result is null) { _readFailed = true; return (null, ""); }
+        // keep whatever the exit code: playerctl prints the players it could read, then exits 1 when another one fails (a
         // player dropping off the bus, a hung tab); only complete lines count (PickPlayer)
-        var lines = Sh.RunKeepingOutput("playerctl", "--all-players", "metadata", "--format", PlayerctlFormat);
-        _readFailed = lines is null; // timed out or could not run; no player at all is an empty output
-        if (PickPlayer(lines, _shown?.Player) is not { } f) { _readPlayer = null; return (null, ""); }
+        _readFailed = IsPlayerctlCrashExit(result.ExitCode);
+        if (_readFailed) RecordStoppedPlayersAfterCrash(restartFollower: true);
+        var lines = result.Output;
+        if (PickPlayer(lines, previous) is not { } f)
+        {
+            if (!_readFailed) _readPlayer = null;
+            return (null, "");
+        }
         _readPlayer = f[0];
         long Us(string s) => long.TryParse(s, out var v) ? v / 1000 : 0;
         var lengthMs = MprisLengthMs(f[6]);
+        var (statusLines, ignoredPlayers) = IgnoredPlayerStatuses();
         return (new MediaSnapshot(PlayerApp(f[8]), f[2], f[3], f[4], f[1] == "Playing", Us(f[5]), lengthMs, 0, lengthMs > 0)
         {
-            SourceId = LinuxSourceId(f, lines, ProcessComm),
+            SourceId = LinuxSourceId(f, lines, statusLines, ignoredPlayers, ProcessComm),
         }, f[7]);
     }
 
     private const string PlayerctlFormat =
         "{{playerInstance}}\t{{status}}\t{{title}}\t{{artist}}\t{{album}}\t{{position}}\t{{mpris:length}}\t{{mpris:artUrl}}\t{{playerName}}\t{{kde:pid}}";
+    private const string PlayerctlStatusFormat = "{{playerInstance}}\t{{status}}";
 
     /// <summary>
     /// <c>playerctl --follow</c> in the reading's format, through the line reader of <see cref="DesktopNotifications"/>. It
     /// prints a line when a player changes, and once a second for the playing one (its position): only a line that says
     /// something new wakes the reader (<see cref="FollowLineChanged"/>).
     /// </summary>
-    private static Func<Action<string>, Action, IDisposable?>? LinuxFollow() =>
+    private Func<Action<string>, Action, IDisposable?>? LinuxFollow() =>
         OperatingSystem.IsLinux()
-            ? (line, ended) => Sh.Which("playerctl") is { } path // as ReadLinux: one installed later is found
-                ? DesktopNotifications.WatchLines(path, ["--all-players", "--follow", "metadata", "--format", PlayerctlFormat],
-                    line, ended, "PhoneBox media follow")
+            ? (line, ended) => Sh.Which("playerctl") is { } path
+                ? DesktopNotifications.WatchLines(path, PlayerctlReadArgs("--all-players", "--follow", "metadata", "--format", PlayerctlFormat),
+                    line, ended, "PhoneBox media follow", exited: PlayerctlFollowerExited)
                 : null
             : null;
+
+    internal static bool IsPlayerctlCrashExit(int exitCode) => exitCode is 134 or 139;
+
+    internal static string[] StoppedPlayerInstances(string? lines) =>
+        (lines ?? "").Split('\n').Select(l => l.TrimEnd('\r').Split('\t'))
+            .Where(f => f.Length >= 2 && f[0].Length > 0 && f[1] == "Stopped")
+            .Select(f => f[0]).Distinct().ToArray();
+
+    internal static string[] RetainStoppedPlayers(IEnumerable<string> ignored, string? lines, bool complete = true)
+    {
+        var existing = ignored.Distinct(StringComparer.Ordinal).ToArray();
+        if (!complete) return existing;
+        var stopped = StoppedPlayerInstances(lines).ToHashSet(StringComparer.Ordinal);
+        return existing.Where(stopped.Contains).ToArray();
+    }
+
+    internal static string[] PlayerctlReadArgs(IEnumerable<string> ignoredPlayers, params string[] args) =>
+        ignoredPlayers.Distinct(StringComparer.Ordinal).ToArray() is { Length: > 0 } ignored
+            ? [$"--ignore-player={string.Join(',', ignored)}", .. args]
+            : args;
+
+    private string[] PlayerctlReadArgs(params string[] args)
+    {
+        lock (_ignoredPlayersGate) return PlayerctlReadArgs(_ignoredPlayers, args);
+    }
+
+    private void PlayerctlFollowerExited(int exitCode)
+    {
+        if (!IsPlayerctlCrashExit(exitCode)) return;
+        _readFailed = true;
+        if (RecordStoppedPlayersAfterCrash(restartFollower: false))
+            Interlocked.Exchange(ref _playerctlFollowerCrashed, 1);
+    }
+
+    private bool RecordStoppedPlayersAfterCrash(bool restartFollower)
+    {
+        var statuses = ReadPlayerctlStatuses(force: true);
+        if (statuses is null) return false;
+        var stopped = StoppedPlayerInstances(statuses.Lines);
+        if (stopped.Length == 0) return false;
+        bool added;
+        lock (_ignoredPlayersGate)
+        {
+            var before = _ignoredPlayers.Count;
+            _ignoredPlayers.UnionWith(stopped);
+            added = _ignoredPlayers.Count != before;
+        }
+        if (added && restartFollower) RestartLinuxFollower();
+        return added;
+    }
+
+    private void RefreshIgnoredPlayers()
+    {
+        string[] ignored;
+        lock (_ignoredPlayersGate) ignored = [.. _ignoredPlayers];
+        if (ignored.Length == 0) return;
+        var statuses = ReadPlayerctlStatuses(force: false);
+        if (statuses is null || !statuses.Complete) return;
+        var retained = RetainStoppedPlayers(ignored, statuses.Lines).ToHashSet(StringComparer.Ordinal);
+        var changed = false;
+        lock (_ignoredPlayersGate)
+        {
+            foreach (var player in ignored)
+                if (!retained.Contains(player)) changed |= _ignoredPlayers.Remove(player);
+            if (_ignoredPlayers.Count == 0) _playerctlStatuses = null;
+        }
+        if (changed) RestartLinuxFollower();
+    }
+
+    private PlayerctlStatuses? ReadPlayerctlStatuses(bool force)
+    {
+        lock (_ignoredPlayersGate)
+        {
+            var now = Environment.TickCount64;
+            var minInterval = force ? 1000 : 10_000;
+            if (_playerctlStatuses is not null && now - _playerctlStatusReadAt < minInterval)
+                return _playerctlStatuses;
+            _playerctlStatusReadAt = now;
+            var result = Sh.RunKeepingResult("playerctl", "--all-players", "status", "--format", PlayerctlStatusFormat);
+            _playerctlStatuses = result is null
+                ? new(_playerctlStatuses?.Lines ?? "", false)
+                : new(result.Output, result.ExitCode == 0);
+            return _playerctlStatuses;
+        }
+    }
+
+    private (string? Lines, string[] Players) IgnoredPlayerStatuses()
+    {
+        lock (_ignoredPlayersGate)
+            return _ignoredPlayers.Count > 0
+                ? (_playerctlStatuses?.Lines, [.. _ignoredPlayers])
+                : (null, []);
+    }
+
+    private void RestartLinuxFollower()
+    {
+        if (Interlocked.Exchange(ref _follow, null) is { } watch) watch.Dispose();
+        Wake();
+    }
 
     /// <summary>
     /// Whether a line of <c>playerctl --follow</c> says something <paramref name="before"/> (the line that last woke the
@@ -361,16 +483,29 @@ public sealed class MediaMonitor : BackgroundService
     /// process when the browser started it, else (started through the desktop portal, as a sandboxed or newer Firefox
     /// does) the browser that also publishes its own player, when exactly one does. Null when neither tells.
     /// </summary>
-    internal static string? LinuxSourceId(string[] shown, string? lines, Func<int, string?> comm)
+    internal static string? LinuxSourceId(string[] shown, string? lines, Func<int, string?> comm) =>
+        LinuxSourceId(shown, lines, null, comm);
+
+    internal static string? LinuxSourceId(string[] shown, string? lines, string? playerStatuses, Func<int, string?> comm)
+        => LinuxSourceId(shown, lines, playerStatuses, null, comm);
+
+    internal static string? LinuxSourceId(string[] shown, string? lines, string? playerStatuses,
+        IEnumerable<string>? ignoredPlayerInstances, Func<int, string?> comm)
     {
         var name = shown[8].Split('.')[0].ToLowerInvariant();
         if (name != "plasma-browser-integration") return name.Length > 0 ? name : null;
         if (shown.Length > 9 && int.TryParse(shown[9], NumberStyles.None, CultureInfo.InvariantCulture, out var pid) && pid > 0
             && comm(pid) is { Length: > 0 } process && Browsers.Any(b => process.StartsWith(b, StringComparison.OrdinalIgnoreCase)))
             return process;
-        var others = (lines ?? "").Split('\n').Select(l => l.TrimEnd('\r').Split('\t')).Where(f => f.Length >= 9)
-            .Select(f => f[8].Split('.')[0].ToLowerInvariant()).Where(n => Browsers.Contains(n)).Distinct().ToList();
-        return others.Count == 1 ? others[0] : null;
+        var current = (lines ?? "").Split('\n').Select(l => l.TrimEnd('\r').Split('\t')).Where(f => f.Length >= 9)
+            .Select(f => f[8].Split('.')[0].ToLowerInvariant());
+        var ignored = ignoredPlayerInstances?.ToHashSet(StringComparer.Ordinal);
+        var hidden = (playerStatuses ?? "").Split('\n').Select(l => l.TrimEnd('\r').Split('\t'))
+            .Where(f => f.Length >= 2 && (ignored is null || ignored.Contains(f[0])))
+            .Select(f => f[0].Split('.')[0].ToLowerInvariant());
+        var others = current.Concat(hidden);
+        var browsers = others.Where(n => Browsers.Contains(n)).Distinct().ToList();
+        return browsers.Count == 1 ? browsers[0] : null;
     }
 
     private static string? ProcessComm(int pid)

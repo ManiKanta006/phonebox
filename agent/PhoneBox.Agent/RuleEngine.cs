@@ -20,6 +20,18 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
     /// <summary>A condition has to stay off this long before a rule ends, so a flickering condition does not flap.</summary>
     public const int ReleaseSec = 4;
 
+    /// <summary>The shortcut a Discord "while active" rule turned on: its id and the effective command it was turned
+    /// on with. A settings save deserializes new Shortcut objects, so matching by object reference would leave the
+    /// toggle stuck on; matching by value also leaves a shortcut edited during the hold alone.</summary>
+    private readonly record struct HeldToggle(
+        string Id, string Cmd, string? Args, string? OffCmd, string? OffArgs, string? StateKey,
+        string? Cwd, string? StepsJson)
+    {
+        public static HeldToggle Of(Shortcut sc) => new(
+            sc.Id, sc.Cmd, sc.Args, sc.OffCmd, sc.OffArgs, sc.StateKey,
+            sc.Cwd, sc.Steps is null ? null : JsonSerializer.Serialize(sc.Steps));
+    }
+
     private sealed class RuleState(RuleConfig rule)
     {
         public RuleConfig Rule { get; } = rule;
@@ -29,7 +41,7 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
         public long Cursor;
         public long DiscordUntil;
         public PushItem? HeldPush;
-        public Shortcut? HeldShortcut;
+        public HeldToggle? HeldShortcut;
         public DiscordMonitor.RuleEvent[] Events = [];
         public long TrueSince;
         public long FalseSince;
@@ -336,7 +348,7 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
                     && (target.Toggle || target.Cmd == "builtin:mute"))
                 {
                     if (refreshing) break;
-                    if (state is { TracksDiscord: true }) state.HeldShortcut = target;
+                    if (state is { TracksDiscord: true }) state.HeldShortcut = HeldToggle.Of(target);
                     if (Shortcuts.State(target, push, audio) == true) break;
                 }
                 if (Shortcuts.Run(cfgNow, r.Shortcut, log, push, audio) is { } error)
@@ -367,7 +379,7 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
             // one settings snapshot for the lookup and the run: a save in between must not run another shortcut
             var cfgNow = config.Get();
             if (cfgNow.Shortcuts.FirstOrDefault(s => s.Id == r.Shortcut) is not { } sc
-                || (st.TracksDiscord && !ReferenceEquals(st.HeldShortcut, sc))
+                || (st.TracksDiscord && (st.HeldShortcut is not { } held || held != HeldToggle.Of(sc)))
                 || !(sc.Toggle || sc.Cmd == "builtin:mute") || Shortcuts.State(sc, push, audio) == false) return;
             // another "while active" rule still holds the same toggle on (Do skipped it because it was on already):
             // only the last one to end switches it off

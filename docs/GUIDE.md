@@ -763,6 +763,13 @@ agent connects to a printer only while a widget shows it. The widget's **Camera*
 well (on the X1, H2, P2S and X2D series, with LAN Mode Liveview on the printer and ffmpeg on the computer, and on the A1
 and P1 series without either): a picture now and then, or live pictures. More in [BAMBU.md](BAMBU.md).
 
+### Checklist streaks
+
+A **Checklist** with **Untick everything every day** can also count, for each item, the days in a row it was ticked:
+turn on **Show streaks**. A wide enough card adds the last 14 days, filled when the item was ticked. A day turns at the
+computer's midnight, when the ticks clear. Each phone ticks and counts for itself, and a day on which the panel was off
+counts as missed. Today only breaks a streak once it is over.
+
 ### GitHub tasks
 
 The **GitHub** widget shows your pull requests, review requests and unread notifications. With `gh` 2.81.0 or later,

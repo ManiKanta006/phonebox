@@ -870,14 +870,50 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         }
     }
 
-    /// <summary>Removes *.old files left behind by the previous update, plus old downloads.</summary>
-    private static void CleanupOldFiles()
+    /// <summary>
+    /// Tidies what an update put aside (AgentSwap): [file].old and [file].N.old (the old one), [file].new.old (the new one
+    /// moved out again), [file].copy.old (a copy back cut short). A file that a rollback could not put back is missing:
+    /// its old copy is moved back into its place first, since the rest of the folder was put back to the old version too
+    /// (only when there is one: of several, none is known to match).
+    /// Once a file is there, all its copies go. A file that is still missing keeps them: they are its only good copies. A
+    /// half copy always goes. A new file the old install never had ([file].new.old alone) is not put back, and goes.
+    /// </summary>
+    /// <returns>The files put back.</returns>
+    internal static IReadOnlyList<string> RemoveOldCopies(string dir)
+    {
+        static (string File, string Kind) Parse(string old)
+        {
+            var name = old[..^".old".Length];
+            var dot = name.LastIndexOf('.');
+            if (dot > 0 && name.Length > dot + 1 && name[(dot + 1)..].All(char.IsAsciiDigit)) name = name[..dot]; // a free name: .N
+            foreach (var kind in new[] { ".copy", ".new" })
+                if (name.EndsWith(kind, StringComparison.Ordinal)) return (name[..^kind.Length], kind);
+            return (name, "");
+        }
+        var copies = Directory.EnumerateFiles(dir, "*.old", SearchOption.AllDirectories).Select(f => (Path: f, Of: Parse(f))).ToList();
+        var restored = new List<string>();
+        // Only from a single old copy: with several (left by earlier tries), nothing says which one the rest of the folder
+        // went back to, so they all stay, for the next update or a hand to sort out.
+        foreach (var missing in copies.Where(c => c.Of.Kind == "").GroupBy(c => c.Of.File).Where(g => !File.Exists(g.Key) && g.Count() == 1))
+            try { File.Move(missing.Single().Path, missing.Key); restored.Add(missing.Key); }
+            catch { } // held: the next start
+        // a new file the old install never had (its .new.old, and no old copy of it) is not needed by the folder either
+        var withOld = copies.Where(c => c.Of.Kind == "").Select(c => c.Of.File).ToHashSet();
+        foreach (var (path, of) in copies)
+            if (of.Kind == ".copy" || File.Exists(of.File) || (of.Kind == ".new" && !withOld.Contains(of.File)))
+                try { File.Delete(path); } catch { }
+        return restored;
+    }
+
+    /// <summary>Tidies what the previous update put aside (RemoveOldCopies), plus old downloads.</summary>
+    private void CleanupOldFiles()
     {
         try
         {
             if (Directory.Exists(InstallDir))
-                foreach (var f in Directory.EnumerateFiles(InstallDir, "*.old", SearchOption.AllDirectories))
-                    try { File.Delete(f); } catch { }
+                foreach (var file in RemoveOldCopies(InstallDir))
+                    log.LogWarning("update: {File} was missing after an update that could not be put back; its earlier copy is in place again",
+                        Path.GetRelativePath(InstallDir, file));
             if (Directory.Exists(Downloads))
                 foreach (var f in Directory.EnumerateFileSystemEntries(Downloads).Where(f => File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-7)))
                     try { if (Directory.Exists(f)) Directory.Delete(f, true); else File.Delete(f); } catch { }

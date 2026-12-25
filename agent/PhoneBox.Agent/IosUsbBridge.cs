@@ -50,7 +50,19 @@ public sealed class IosUsbBridge : BackgroundService
         _config = config;
         _lanPort = lanPort;
         _log = log;
-        _connectUsbmuxd = connectUsbmuxd;
+        // every connection to usbmuxd goes through here, the ones for each device inside a pipe too: none is dialled while
+        // the pipes rest
+        _connectUsbmuxd = async ct =>
+        {
+            if (Resting()) throw new SocketException((int)SocketError.ConnectionRefused);
+            try
+            {
+                var socket = await connectUsbmuxd(ct);
+                Reached();
+                return socket;
+            }
+            catch (SocketException) { Unreachable(); throw; }
+        };
         _usbmuxdPresent = usbmuxdPresent ?? (() => true);
     }
 
@@ -78,6 +90,29 @@ public sealed class IosUsbBridge : BackgroundService
     private static readonly TimeSpan IdleRotation = TimeSpan.FromSeconds(30);
     private int _preferredDevice;
 
+    // usbmuxd that does not answer at all (Windows without Apple Mobile Device Support, which is found only by trying, or a
+    // daemon whose socket file stayed behind): the twelve pipes rest together, longer each time (8 s, doubling, up to a
+    // minute, so a service installed or started later is found soon), instead of each one connecting every 4 s for the
+    // agent's whole life. The first connection that gets through ends the rest at once. One rule for every system.
+    internal const long FirstRestMs = 8_000, MaxRestMs = 60_000;
+    private readonly Lock _rest = new();
+    private long _restUntil, _restMs;
+    internal Func<long> Now { get; init; } = () => Environment.TickCount64;
+
+    private bool Resting() { lock (_rest) return Now() < _restUntil; }
+
+    private void Unreachable()
+    {
+        lock (_rest)
+        {
+            if (Now() < _restUntil) return; // another pipe noted it already
+            _restMs = _restMs == 0 ? FirstRestMs : Math.Min(MaxRestMs, _restMs * 2);
+            _restUntil = Now() + _restMs;
+        }
+    }
+
+    private void Reached() { lock (_rest) { _restMs = 0; _restUntil = 0; } }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         // The Wi-Fi listener owns the certificate the app pins and the token it sends, so it is the target.
@@ -103,7 +138,7 @@ public sealed class IosUsbBridge : BackgroundService
         while (!ct.IsCancellationRequested)
         {
             var lan = _config.Get().Lan;
-            if (lan.Enabled && !string.IsNullOrEmpty(lan.Token) && _usbmuxdPresent())
+            if (lan.Enabled && !string.IsNullOrEmpty(lan.Token) && _usbmuxdPresent() && !Resting())
             {
                 try { await RunPipeAsync(index, targetPort, lan.Token, ct); }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }

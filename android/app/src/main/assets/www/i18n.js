@@ -445,6 +445,7 @@
       'w.checklist.save': 'Save',
       'w.checklist.cancel': 'Cancel',
       'w.checklist.done': 'Done',
+      'w.checklist.streak': 'Days in a row: {n}',
       'w.checklist.changed': 'The list was changed elsewhere',
       'w.checklist.failed': 'Could not save the change',
       'w.measuring': 'Measuring…',

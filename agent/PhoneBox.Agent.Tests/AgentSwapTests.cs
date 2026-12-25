@@ -209,6 +209,45 @@ public sealed class AgentSwapTests : IDisposable
     }
 
     [Fact]
+    public void TheNextStartRemovesWhatWasPutAside_AndPutsBackAMissingFilesOldCopy()
+    {
+        foreach (var (name, text) in new[] { ("a.dll.old", "x"), ("a.dll.1.old", "x"), ("a.dll.new.old", "x"), ("a.dll.copy.old", "half"),
+            ("gone.dll.old", "old gone"), ("gone.dll.new.2.old", "new gone"), ("gone.dll.copy.old", "half"), ("added.dll.new.old", "new only") })
+            Write(Install, name, text);
+        var restored = UpdateService.RemoveOldCopies(Install);
+        Assert.Equal([Path.Combine(Install, "gone.dll")], restored);
+        Assert.Equal("old gone", Read("gone.dll"));                       // the old copy, like the rest of the folder
+        // a.dll and gone.dll are there now: all their copies go. added.dll was never in the old install: not put back, and gone.
+        Assert.Empty(Directory.EnumerateFiles(Install, "*.old"));
+        Assert.False(File.Exists(Path.Combine(Install, "added.dll")));
+    }
+
+    [Fact]
+    public void AMissingFileWithSeveralOldCopiesGetsNoneBack_TheyAllStay()
+    {
+        // left by earlier tries: nothing says which one the rest of the folder went back to
+        Write(Install, "gone.dll.old", "one");
+        Write(Install, "gone.dll.1.old", "two");
+        Assert.Empty(UpdateService.RemoveOldCopies(Install));
+        Assert.False(File.Exists(Path.Combine(Install, "gone.dll")));
+        Assert.Equal(2, Directory.EnumerateFiles(Install, "gone.dll*.old").Count());
+    }
+
+    [Fact]
+    public void AMissingFileWhoseOldCopyCannotBeMovedKeepsItsCopies()
+    {
+        Write(Install, "gone.dll.old", "old gone");
+        Write(Install, "gone.dll.new.old", "new gone");
+        using (File.Open(Path.Combine(Install, "gone.dll.old"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            if (!OperatingSystem.IsWindows()) return; // a held file can be moved elsewhere
+            Assert.Empty(UpdateService.RemoveOldCopies(Install));
+        }
+        Assert.False(File.Exists(Path.Combine(Install, "gone.dll")));
+        Assert.Equal(2, Directory.EnumerateFiles(Install, "gone.dll*.old").Count()); // its only good copies, for the next start
+    }
+
+    [Fact]
     public void AFreeNameAsideIsFoundPastOnesInUse()
     {
         var dst = Path.Combine(Install, "a.dll");

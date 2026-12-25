@@ -37,6 +37,20 @@ public class PhoneDeviceSetupTests : IDisposable
     }
 
     [Fact]
+    public async Task AServerThatCannotBeSavedLeavesNoPartFile()
+    {
+        var store = new ConfigStore(_config);
+        // a folder where the server goes: the move into place fails
+        Directory.CreateDirectory(PhoneDeviceSetup.ManagedServerPath(store));
+        var r = await PhoneDeviceSetup.SetupMicAsync(store, Devices("CABLE Input (VB-Audio Virtual Cable)"),
+            (_, _) => Task.FromResult(Server), ServerSha, CancellationToken.None);
+        Assert.False(r.Ok);
+        Assert.Contains("Could not save scrcpy-server", r.Message);
+        Assert.False(File.Exists(PhoneDeviceSetup.ManagedServerPath(store) + ".part"));
+        Assert.False(store.Get().PhoneMic.Enabled);
+    }
+
+    [Fact]
     public async Task AServerThatIsNotTheOfficialOneIsNotKept()
     {
         var store = new ConfigStore(_config);

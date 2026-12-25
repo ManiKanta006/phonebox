@@ -35,6 +35,12 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
     /// </summary>
     private readonly Dictionary<string, long> _stepRefused = [];
     internal const long ReverseRetryMs = 60_000;
+    /// <summary>
+    /// "set-home-activity" refused (the app has not enabled its home entry yet) and a USB role the phone still keeps after
+    /// the script's swap (UsbSwapPending): both are asked again after this, not every round. The swap's stop command alone
+    /// waits up to five seconds on the phone.
+    /// </summary>
+    internal const long HomeRetryMs = 30_000, SwapRetryMs = 30_000;
 
     private bool StepRefused(string device, string step, long retryMs) =>
         _stepRefused.TryGetValue($"{device}:{step}", out var at) && Clock() - at < retryMs;
@@ -1488,11 +1494,13 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
         // Settings › Display › home screen: the app offers itself as a home app; make it the default one (no root needed).
         if (cfg.Get().Display.HomeScreen)
         {
-            foreach (var d in devices.Where(d => !_homeSet.Contains(d) && !unreachable.Contains(d)))
+            foreach (var d in devices.Where(d => !_homeSet.Contains(d) && !unreachable.Contains(d) && !StepRefused(d, "home", HomeRetryMs)))
             {
                 // Android answers a refusal with exit code 1; that must not end the round for the other phones and keep-awake.
                 var r = await Adb(adb, ["-s", d, "shell", "cmd", "package", "set-home-activity", HomeAlias], ct, anyExit: true);
-                if (!r.Contains("Success")) continue; // the app has not enabled its home entry yet; try again shortly
+                // the app has not enabled its home entry yet: asked again in a while
+                if (!r.Contains("Success")) { NoteStepRefused(d, "home"); continue; }
+                _stepRefused.Remove($"{d}:home");
                 _homeSet.Add(d);
                 log.LogInformation("{Device}: PhoneBox is now the home app", d);
             }

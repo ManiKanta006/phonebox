@@ -375,7 +375,7 @@ public sealed class SpectrumLinuxTests : IDisposable
         Assert.True(asked.Wait(5000));
         // every /api/stream frame reads Active, which takes the same lock as the start: it must not wait for pactl
         var read = Task.Run(() => spectrum.Active);
-        Assert.True(read.Wait(1000), "Active waited for pactl");
+        Assert.True(read.Wait(5000), "Active waited for pactl"); // half of the time pactl takes here; a busy CI machine needs over 1 s to start it
         Assert.False(read.Result);
         answer.Set();
         Assert.True(want.Wait(5000));

@@ -21,7 +21,9 @@ async function open(page, { answer = null, cfg = config(), keep = false } = {}) 
 const name = (page) => page.locator('.tl-name');
 
 async function swipe(page, target, dx) {
-  const b = await target.boundingBox();
+  // a list drawn again at this moment replaces the element, which then has no box: look again
+  let b = null;
+  await expect(async () => { b = await target.boundingBox(); expect(b).not.toBeNull(); }).toPass({ timeout: 5000 });
   const x = b.x + b.width / 2, y = b.y + b.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();

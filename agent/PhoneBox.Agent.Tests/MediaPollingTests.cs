@@ -126,6 +126,18 @@ public sealed class MediaPollingTests
         Follow = follow.Start,
     };
 
+    [Fact]
+    public void ARecoveredPlayerctlCrashCanRestartTheFollowerImmediately()
+    {
+        var follow = new FakeFollow();
+        using var watch = new ChangeWatch(follow.Start, _ => { }, 10_000, MediaMonitor.FollowRetryMs,
+            now: () => 1_000, retryDelay: () => 0);
+        Assert.True(watch.Ask());
+        follow.Ended!();
+        Assert.True(watch.Ask());
+        Assert.Equal(2, follow.Starts);
+    }
+
     private const string PlayingLine = "p\tPlaying\tA\tX\tY\t10000000\t180000000\t\tp\t";
 
     [Fact]

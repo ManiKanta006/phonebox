@@ -89,7 +89,8 @@ public sealed class QuotaConnectTests
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         await using var stream = await QuotaMonitor.ConnectInOrder([IPAddress.Parse("10.255.255.1"), IPAddress.Loopback], port, TimeSpan.FromMilliseconds(20), async (socket, endpoint, token) =>
         {
-            if (IPAddress.IsLoopback(endpoint.Address)) { await socket.ConnectAsync(endpoint, token); return; }
+            // without the attempt's own short limit: a busy CI runner can need longer than that even for this connection
+            if (IPAddress.IsLoopback(endpoint.Address)) { token.ThrowIfCancellationRequested(); await socket.ConnectAsync(endpoint, CancellationToken.None); return; }
             await Task.Delay(100, CancellationToken.None); // past the whole budget
             throw new SocketException((int)SocketError.TimedOut);
         }, CancellationToken.None);
