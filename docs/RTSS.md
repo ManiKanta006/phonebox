@@ -38,8 +38,9 @@ Settings also shows the active **Games FPS source** and live RTSS status under t
 ## Controls
 
 - **Measure** — starts (or resumes) recording FPS samples into the session stats and elapsed timer.
-- **Pause** — pauses recording while keeping the accumulated stats and chart intact so you can resume later without
-  including pause time, menus, or loading screens.
+- **Pause** — available while `Measuring`. Stops recording into the stats and timer and freezes the 60-second chart,
+  keeping everything accumulated so you can resume later with **Measure** without including pause time, menus, or
+  loading screens. (Live FPS continues updating while a game is drawing.)
 - **New** — clears measured samples, `AVG`, `1% low`, `0.1% low`, `MAX`, elapsed timer, and the 60-second chart history,
   and sets the state back to `Idle` while keeping the active game label.
 
@@ -55,8 +56,9 @@ while `Idle` or `Paused`. The live FPS readout and 60-second chart continue upda
 
 - **Game closed, paused, or stopped drawing** (`no_game`, `not_running`, `not_installed`, or `game_not_detected` —
   including entries whose `dwTime1` is more than ~2 seconds behind the Windows tick clock): live `fps` / `frameTimeMs`
-  clear and measuring stops (`Idle`), **keeping** your accumulated `AVG`, `1% low`, `0.1% low`, `MAX`, `samples`,
-  `measuredSec`, and 60-second chart so you can still read the result.
+  clear and measuring stops (`Idle` if it was `Measuring`; stays `Paused` if it was already `Paused`), **keeping** your
+  accumulated `AVG`, `1% low`, `0.1% low`, `MAX`, `samples`, `measuredSec`, and 60-second chart so you can still read
+  the result.
 - **Switched to a different game/process:** clears the previous game's session values before recording the new game.
 - **Manual New button:** clears measured samples, `AVG`, `1% low`, `0.1% low`, `MAX`, elapsed timer, and the 60-second
   chart history, and sets the state back to `Idle` while keeping the active game label.
@@ -82,6 +84,6 @@ When an enabled page has a **Games** widget configured with `source: "rtss"`:
 - `GET /api/state` includes the in-memory `rtss` snapshot (`status`, `message`, `state`, `fps`, `frameTimeMs`, `avg`,
   `low1`, `low01`, `max`, `app`, `processId`, `samples`, `measuredSec`, `hist`, `updatedAt`).
 - `GET /api/info` includes `fps` (`{ source, rtss }`, where `source` is `"rtss"` or `"collector"`).
-- `POST /api/games/rtss/measure` — start or resume measuring; returns the updated `rtss` snapshot.
-- `POST /api/games/rtss/pause` — pause measuring; returns the updated `rtss` snapshot.
-- `POST /api/games/rtss/new` — reset the session to `idle`; returns the updated `rtss` snapshot.
+- `POST /api/games/rtss/measure` — start or resume measuring; returns the updated `rtss` snapshot (`404` when RTSS is disabled).
+- `POST /api/games/rtss/pause` — pause measuring; returns the updated `rtss` snapshot (`404` when RTSS is disabled).
+- `POST /api/games/rtss/new` — reset the session to `idle`; returns the updated `rtss` snapshot (`404` when RTSS is disabled).
