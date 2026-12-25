@@ -347,11 +347,35 @@
     else return false;
     return true;
   }
+  const demoRtss = { state: 'idle', fps: 120, measuredSec: 0, samples: [], hist: Array.from({ length: 20 }, (_, i) => Math.round(112 + Math.sin(i / 2) * 14)) };
+  function demoRtssStats() {
+    const arr = demoRtss.samples.slice().sort((a, b) => a - b);
+    if (!arr.length) return { avg: null, low1: null, low01: null, max: null };
+    const avg = Math.round((arr.reduce((s, v) => s + v, 0) / arr.length) * 10) / 10;
+    const max = Math.round(arr[arr.length - 1] * 10) / 10;
+    const n1 = Math.max(1, Math.ceil(arr.length * 0.01));
+    const n01 = Math.max(1, Math.ceil(arr.length * 0.001));
+    const low1 = Math.round((arr.slice(0, n1).reduce((s, v) => s + v, 0) / n1) * 10) / 10;
+    const low01 = Math.round((arr.slice(0, n01).reduce((s, v) => s + v, 0) / n01) * 10) / 10;
+    return { avg, low1, low01, max };
+  }
+  function demoRtssSnapshot(tick) {
+    const fps = Math.round(wave(19, 98, 138, 1, 5));
+    demoRtss.fps = fps;
+    if (tick && demoRtss.state !== 'paused') {
+      demoRtss.hist.push(fps);
+      if (demoRtss.hist.length > 60) demoRtss.hist.shift();
+      if (demoRtss.state === 'measuring') { demoRtss.samples.push(fps); demoRtss.measuredSec += 1; }
+    }
+    const st = demoRtssStats();
+    return { status: 'ok', message: 'OK', state: demoRtss.state, fps, frameTimeMs: Math.round(10000 / Math.max(1, fps)) / 10, avg: st.avg, low1: st.low1, low01: st.low01, max: st.max, app: 'demo-game.exe', processId: 5678, samples: demoRtss.samples.length, measuredSec: demoRtss.measuredSec, hist: demoRtss.hist.slice(), updatedAt: now() };
+  }
   function state(since) {
     const [title, artist, album, dur] = TRACKS[player.track];
     return {
       update: window.__demoUpdate || null, ts: now() + (window.__demoClockSkew || 0), ...('__demoUtcOffset' in window ? { utcOffset: window.__demoUtcOffset, utcOffsetNext: window.__demoUtcOffsetNext || null } : {}), host: 'DESK-PC', os: window.__demoOs || 'windows', ...('__demoGestures' in window ? { gestures: window.__demoGestures } : {}), ...('__demoTouchpadScroll' in window ? { touchpadScroll: window.__demoTouchpadScroll } : {}), phoneMic: window.__demoPhoneMic || null, cfgVersion: cfgVersion(), pushVersion, ...(window.__demoNoAgentVersion ? {} : { agentVersion: '__demoAgentVersion' in window ? window.__demoAgentVersion : VERSION }), evSeq: seq, rules: ['music'], rulesPaused: rulesPaused > now() ? rulesPaused : null,
       events: since == null ? [] : events.filter((e) => e.seq > since),
+      rtss: demoRtssSnapshot(true),
       pc: {
         cpu: Math.max(1, wave(37, 8, 46, 0, 6)), cpuName: 'AMD Ryzen 9 7950X 16-Core Processor', cpuTemp: wave(60, 52, 68), cpuPower: wave(41, 38, 96, 2, 4),
         cpuCores: Array.from({ length: 16 }, (_, i) => ({ number: i + 1, clockMhz: wave(30, 3200, 5400, i, 40) })),
@@ -1990,7 +2014,10 @@
       if (shown.jellyfin) { shown.jellyfin.apiKeySet = !!shown.jellyfin.apiKey; delete shown.jellyfin.apiKey; }
       return json(shown, 200, { 'X-Config-Version': String(cfgVersion()), 'X-GitHub-Wanted': githubWanted(shown) ? '1' : '0' });
     }
-    if (path === '/api/info') return json({ version: VERSION, os: window.__demoOs || 'windows', sensors: { lhm: 'connected', source: 'lhm' }, configPath: 'browser storage (demo)', logPath: '—', adb: 'demo', connected: true, devices: ['DEMO0001'], appMissing: [], usbProblem: null, webviewProblem: null });
+    if (path === '/api/games/rtss/measure' && method === 'POST') { demoRtss.state = 'measuring'; return json(demoRtssSnapshot(false)); }
+    if (path === '/api/games/rtss/pause' && method === 'POST') { if (demoRtss.state === 'measuring') demoRtss.state = 'paused'; return json(demoRtssSnapshot(false)); }
+    if (path === '/api/games/rtss/new' && method === 'POST') { demoRtss.state = 'idle'; demoRtss.samples = []; demoRtss.hist = []; demoRtss.measuredSec = 0; return json(demoRtssSnapshot(false)); }
+    if (path === '/api/info') return json({ version: VERSION, os: window.__demoOs || 'windows', sensors: { lhm: 'connected', source: 'lhm' }, fps: { source: 'collector', rtss: { status: 'ok', message: 'OK', state: demoRtss.state, fps: demoRtss.fps, app: 'demo-game.exe' } }, configPath: 'browser storage (demo)', logPath: '—', adb: 'demo', connected: true, devices: ['DEMO0001'], appMissing: [], usbProblem: null, webviewProblem: null });
     // Pairing over Wi-Fi: a placeholder pattern instead of real QR codes (the demo has no agent to pair with)
     if (path === '/api/pair/start' && method === 'POST') {
       const box = (label) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29"><rect width="29" height="29" fill="#fff"/>${

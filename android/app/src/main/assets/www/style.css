@@ -3839,6 +3839,12 @@ body[data-theme="white"] .w-lyrics.staged { background: #0e0d12; border-color: t
 .gm-today { font-size: clamp(28px, 10cqh, 44px); font-weight: 800; line-height: 1; }
 .gm-note { margin: auto; max-width: 340px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .gm-note code { color: var(--text); }
+.gm-rtss-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.gm-rtss-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.gm-rtss-btn:disabled { opacity: .45; cursor: default; }
+.gm-rtss-measuring { color: #4ade80; }
+.gm-rtss-paused { color: #fbbf24; }
+.gm-rtss-note { margin: 8px auto; }
 @container (max-height: 150px) { .w-games .gm-chart, .w-games .gm-sys, .w-games .gm-totals { display: none; } }
 @container (max-width: 740px) {
   .w-games .gm-tabs { display: flex; }
@@ -3849,6 +3855,27 @@ body[data-theme="white"] .w-lyrics.staged { background: #0e0d12; border-color: t
   .w-games .gm-root[data-tab="totals"] .gm-totals { display: flex; flex: 1; }
   .w-games .gm-root[data-tab="pc"] .gm-sys { display: flex; flex: 1; }
   .w-games .gm-cover { width: 132px; }
+  /* RTSS compact landscape/narrow phone layout: keep desktop (> 740px) and collector mode untouched */
+  .w-games .gm-root.gm-rtss { gap: 4px; }
+  .w-games .gm-root.gm-rtss .gm-tabs { gap: 4px; }
+  .w-games .gm-root.gm-rtss .gm-tab { padding: 2px 9px; font-size: 11px; line-height: 1.3; }
+  .w-games .gm-rtss-body { gap: 6px; overflow-y: hidden; }
+  .w-games .gm-root[data-tab="session"] .gm-rtss-body .gm-fpscol { flex: 1; min-height: 0; gap: 4px; }
+  .w-games .gm-rtss-body .gm-rtss-head { gap: 4px 6px; flex-wrap: wrap; align-items: center; }
+  .w-games .gm-rtss-body .gm-tags { gap: 3px; }
+  .w-games .gm-rtss-body .gm-tag { font-size: 10px; padding: 1px 5px; }
+  .w-games .gm-rtss-body .gm-rtss-actions { gap: 4px; }
+  .w-games .gm-rtss-body .gm-rtss-btn { padding: 2px 8px; font-size: 11px; line-height: 1.3; }
+  .w-games .gm-rtss-body .gm-fpsbox { gap: 5px; }
+  .w-games .gm-rtss-body .gm-fps { font-size: clamp(32px, 14cqh, 58px); line-height: .95; }
+  .w-games .gm-rtss-body .gm-fps-unit { font-size: 12px; }
+  .w-games .gm-rtss-body .gm-ft { font-size: 11px; }
+  .w-games .gm-rtss-body .gm-kpis { gap: 5px; }
+  .w-games .gm-rtss-body .gm-kpi { padding: 3px 4px; border-radius: 6px; }
+  .w-games .gm-rtss-body .gm-kpi-value { font-size: clamp(13px, 5cqh, 19px); }
+  .w-games .gm-rtss-body .gm-kpi-label { font-size: 8.5px; }
+  .w-games .gm-rtss-body .gm-chart { flex: 1 1 auto; min-height: 68px; gap: 1px; }
+  .w-games .gm-rtss-body .gm-canvas { min-height: 52px; }
 }
 
 /* llama-swap widget: the local LLM router's loaded models, the requests in flight, and usage */

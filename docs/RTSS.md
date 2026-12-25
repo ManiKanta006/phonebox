@@ -1,0 +1,82 @@
+# RTSS FPS source (Games widget)
+
+The **Games** widget can read live FPS directly from **RivaTuner Statistics Server (RTSS)** shared memory on Windows
+(`RTSSSharedMemoryV2`). The PhoneBox Games Tab collector push remains the default source; RTSS is an optional second
+source for measuring specific stretches of gameplay.
+
+The agent opens RTSS shared memory **read-only** and only while the panel is actively reading state and an enabled page
+has a **Games** widget set to **RivaTuner Statistics Server (Windows, read-only)**. It never starts, launches, injects
+into, or modifies RTSS. The session lives in the agent's memory only and is never written to disk.
+
+## Prerequisites
+
+- **Windows** PC running the PhoneBox agent.
+- **RivaTuner Statistics Server (RTSS)** installed and running (for example standalone or bundled with MSI Afterburner).
+- No extra collector executable is required.
+
+## Configuration
+
+1. Open PhoneBox Settings (`http://127.0.0.1:8765/settings/`).
+2. Add the **Games** widget to an enabled page (or select your existing **Games** widget).
+3. In the widget options, change **FPS source** from `PhoneBox Games Tab collector (push)` to
+   **RivaTuner Statistics Server (Windows, read-only)** (`source: "rtss"`).
+4. Click **Save**.
+
+Settings also shows the active **Games FPS source** and live RTSS status under the hardware sensor section (Windows only).
+
+## What it displays
+
+- **Live FPS** and **frame time (`ms`)** of the active drawing process.
+- **Rolling 60-second FPS chart** (full-width area line with average and max dashed lines).
+- **Session stats** (measured stretches only): **AVG**, **1% low**, **0.1% low**, and **MAX**.
+- **Status pills:** `RTSS`, active game executable name (when present), session state (`Idle`, `Measuring`, or `Paused`),
+  and elapsed measured timer.
+- **Optional hardware column:** GPU, CPU, and memory meters (when **Computer hardware** is enabled in the widget options).
+- **Narrow / phone screens (`max-width: 740px`):** Compact **Session** and **PC** tabs switch between the FPS view and
+  hardware meters.
+
+## Controls
+
+- **Measure** — starts (or resumes) recording FPS samples into the session stats and elapsed timer.
+- **Pause** — pauses recording while keeping the accumulated stats and chart intact so you can resume later without
+  including pause time, menus, or loading screens.
+- **New** — clears measured samples, `AVG`, `1% low`, `0.1% low`, `MAX`, elapsed timer, and the 60-second chart history,
+  and sets the state back to `Idle` while keeping the active game label.
+
+`AVG`, `1% low`, `0.1% low`, `MAX`, and the elapsed timer **only** accumulate while the state is `Measuring` — never
+while `Idle` or `Paused`. The live FPS readout and 60-second chart continue updating while `Idle` and freeze while
+`Paused`.
+
+## Automatic reset behavior
+
+- **Game closed or RTSS stopped** (`no_game`, `not_running`, `not_installed`): immediately clears `fps`, `frameTimeMs`,
+  `avg`, `low1`, `low01`, `max`, `app`, `processId`, `samples`, `measuredSec`, and `hist`, and resets the state to `Idle`.
+- **Switched to a different game/process:** clears the previous game's session values before recording the new game.
+- **Brief frame drop (`game_not_detected`):** keeps the current session for a **2-second grace period** while the
+  process entry is still present in RTSS, avoiding flickering resets. If the game stays undetected past 2 seconds, the
+  session resets to `Idle`.
+
+## Troubleshooting
+
+| Status | Message | What to do |
+|---|---|---|
+| `not_installed` | `RTSS not installed` | Install RivaTuner Statistics Server on the Windows PC (or confirm it is in a standard Program Files folder / uninstall registry entry). |
+| `not_running` | `RTSS not running` | Start RTSS so it creates `RTSSSharedMemoryV2`. |
+| `no_game` | `No game` | Launch a game; RTSS reports `no_game` when no active process entry is present. |
+| `game_not_detected` | `Game not detected` | The process is listed by RTSS, but no frame timing window is available yet (for example on a launcher, splash screen, or paused overlay). |
+
+- **Stats (`AVG`, `1% low`, `0.1% low`, `MAX`) show `—`:** click **Measure** to begin recording a stretch. Live FPS shows
+  even while `Idle`, but averages and lows stay blank until at least one sample is recorded while `Measuring`.
+- **Settings shows `Games Tab collector` instead of `RTSS`:** make sure the **Games** widget is on an enabled page, its
+  **FPS source** is set to RTSS, and you clicked **Save**.
+
+## API reference
+
+When an enabled page has a **Games** widget configured with `source: "rtss"`:
+
+- `GET /api/state` includes the in-memory `rtss` snapshot (`status`, `message`, `state`, `fps`, `frameTimeMs`, `avg`,
+  `low1`, `low01`, `max`, `app`, `processId`, `samples`, `measuredSec`, `hist`, `updatedAt`).
+- `GET /api/info` includes `fps` (`{ source, rtss }`, where `source` is `"rtss"` or `"collector"`).
+- `POST /api/games/rtss/measure` — start or resume measuring; returns the updated `rtss` snapshot.
+- `POST /api/games/rtss/pause` — pause measuring; returns the updated `rtss` snapshot.
+- `POST /api/games/rtss/new` — reset the session to `idle`; returns the updated `rtss` snapshot.

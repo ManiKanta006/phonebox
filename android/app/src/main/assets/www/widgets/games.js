@@ -1,4 +1,4 @@
-import { D, ago, degText, gpusOf, h, haptic, r1, t } from '../main.js';
+import { D, ago, api, degText, gpusOf, h, haptic, r1, t } from '../main.js';
 import { W } from '../registry.js';
 import { gameInitials } from './steam-library.js';
 
@@ -98,8 +98,8 @@ function artEl(tag, cls, name, src, failed) {
 
 const fpsClass = (v) => v == null ? '' : v >= 60 ? 'good' : v >= 30 ? 'mid' : 'bad';
 
-/** The 2-minute FPS chart: filled area, average and max dashed. Only redrawn when the history changes. */
-function drawChart(cv, hist, avg, max) {
+/** The 2-minute (collector) or 60-second (RTSS) FPS chart: filled area, average and max dashed. */
+function drawChart(cv, hist, avg, max, opts) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = cv.clientWidth, hgt = cv.clientHeight;
   if (!w || !hgt) return;
@@ -107,9 +107,16 @@ function drawChart(cv, hist, avg, max) {
   const g = cv.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, hgt);
-  const top = Math.max(max || 0, avg || 0, ...hist);
-  const ceil = [30, 60, 120, 144, 240, 360, 480, 720, 1000].find((v) => v >= top * 1.15) || Math.ceil(top * 1.2);
-  const yOf = (v) => hgt - 4 - Math.min(v, ceil) / ceil * (hgt - 12);
+  const fullWidth = !!(opts && opts.fullWidth);
+  const clean = Array.isArray(hist) ? hist.filter((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0) : [];
+  const top = Math.max(max || 0, avg || 0, ...(clean.length ? clean : [0]));
+  const ceil = fullWidth
+    ? Math.max(30, Math.ceil((top * 1.12) / 10) * 10)
+    : ([30, 60, 120, 144, 240, 360, 480, 720, 1000].find((v) => v >= top * 1.15) || Math.max(30, Math.ceil(top * 1.2)));
+  const padTop = fullWidth ? 6 : 8;
+  const padBot = fullWidth ? 4 : 4;
+  const usableH = Math.max(1, hgt - padTop - padBot);
+  const yOf = (v) => hgt - padBot - (Math.min(Math.max(0, v), ceil) / ceil) * usableH;
   const accent = getComputedStyle(cv).getPropertyValue('--accent').trim() || '#60a5fa';
   // --accent is rgb(...) on the panel: appending a hex alpha would be an invalid color and throw
   const withAlpha = (a, hexSuffix, numAlpha) => {
@@ -117,28 +124,46 @@ function drawChart(cv, hist, avg, max) {
     const m = a.match(/(\d+)[^\d]+(\d+)[^\d]+(\d+)/);
     return m ? `rgba(${m[1]},${m[2]},${m[3]},${numAlpha})` : a;
   };
-  const n = Math.max(2, hist.length);
-  const x0 = w - Math.min(w, n * 3) + 8;   // the window is the pushed samples: a young session fills from the left edge of its own window
-  const grad = g.createLinearGradient(0, 0, 0, hgt);
-  grad.addColorStop(0, withAlpha(accent, '55', 0.33));
-  grad.addColorStop(1, withAlpha(accent, '08', 0.03));
-  g.beginPath();
-  hist.forEach((v, i) => {
-    const x = x0 + (w - x0 - 8) * (i / (n - 1));
-    i ? g.lineTo(x, yOf(v)) : g.moveTo(x, yOf(v));
-  });
-  g.strokeStyle = accent;
-  g.lineWidth = 1.6;
-  g.stroke();
-  if (hist.length) {
-    g.lineTo(w - 8, hgt);
-    g.lineTo(x0, hgt);
+  if (fullWidth) {
+    g.strokeStyle = 'rgba(255,255,255,0.08)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(0, hgt - padBot + 0.5);
+    g.lineTo(w, hgt - padBot + 0.5);
+    g.moveTo(0, yOf(ceil / 2));
+    g.lineTo(w, yOf(ceil / 2));
+    g.stroke();
+  }
+  const n = Math.max(2, clean.length);
+  const x0 = fullWidth ? 2 : w - Math.min(w, n * 3) + 8;   // collector fills from right; RTSS spans full chart width
+  const xEnd = fullWidth ? w - 2 : w - 8;
+  const spanX = Math.max(1, xEnd - x0);
+  if (clean.length) {
+    const grad = g.createLinearGradient(0, 0, 0, hgt);
+    grad.addColorStop(0, withAlpha(accent, '55', 0.33));
+    grad.addColorStop(1, withAlpha(accent, '08', 0.03));
+    g.beginPath();
+    if (clean.length === 1) {
+      const y = yOf(clean[0]);
+      g.moveTo(x0, y);
+      g.lineTo(xEnd, y);
+    } else {
+      clean.forEach((v, i) => {
+        const x = x0 + spanX * (i / (clean.length - 1));
+        i ? g.lineTo(x, yOf(v)) : g.moveTo(x, yOf(v));
+      });
+    }
+    g.strokeStyle = accent;
+    g.lineWidth = 1.6;
+    g.stroke();
+    g.lineTo(xEnd, hgt - padBot);
+    g.lineTo(x0, hgt - padBot);
     g.closePath();
     g.fillStyle = grad;
     g.fill();
   }
   const dash = (v, color) => {
-    if (v == null || !hist.length) return;
+    if (v == null || !clean.length) return;
     g.beginPath();
     g.setLineDash([4, 4]);
     g.strokeStyle = color;
@@ -157,6 +182,7 @@ export const gamesWidgetForTest = { cleanGame, cleanLive, cleanSession, fpsClass
 W.games = {
   needs: ['push', 'state', 'tick'],
   create(box, { o }) {
+    const source = o.source === 'rtss' ? 'rtss' : 'collector';
     const coversOn = o.covers === true;   // opt-in: a cover address carries the Steam app id (PRIVACY.md)
     const chartOn = o.chart !== false;
     const hardwareOn = o.hardware !== false;
@@ -340,7 +366,134 @@ W.games = {
       return bar;
     };
 
+    let rtssBusy = false;
+    const rtssAction = async (action) => {
+      if (rtssBusy) return;
+      rtssBusy = true;
+      haptic();
+      try {
+        const snap = await api(`/games/rtss/${action}`, 'POST');
+        if (snap && typeof snap === 'object' && D.state) {
+          D.state.rtss = snap;
+        }
+      } catch (_) {
+        // next state tick reconciles
+      } finally {
+        rtssBusy = false;
+        lastKey = '';
+        paint();
+      }
+    };
+
+    const paintRtss = () => {
+      const r = D.state?.rtss;
+      const key = JSON.stringify(['rtss', r, D.state?.pc, box.clientWidth, box.clientHeight, tab, chartOn, hardwareOn, lowsOn]);
+      if (key === lastKey) return;
+      lastKey = key;
+      root.replaceChildren();
+      box.classList.toggle('gm-play', r?.status === 'ok');
+      box.classList.toggle('gm-bgonly', false);
+      root.classList.add('gm-rtss');
+
+      const body = h('div', 'gm-body gm-rtss-body');
+      const main = h('div', 'gm-col gm-fpscol');
+      const status = typeof r?.status === 'string' ? r.status : 'not_running';
+      const state = typeof r?.state === 'string' ? r.state : 'idle';
+      const message = typeof r?.message === 'string' && r.message ? r.message : 'RTSS not running';
+      const appName = typeof r?.app === 'string' ? r.app : '';
+      const fps = num(r?.fps);
+      const ft = num(r?.frameTimeMs);
+      const avg = num(r?.avg);
+      const low1 = num(r?.low1);
+      const low01 = num(r?.low01);
+      const max = num(r?.max);
+      const measuredSec = num(r?.measuredSec) ?? 0;
+      const hist = Array.isArray(r?.hist) ? r.hist.filter((v) => typeof v === 'number' && Number.isFinite(v)) : [];
+
+      const topRow = h('div', 'gm-rtss-head');
+      const tags = h('div', 'gm-tags');
+      tags.append(h('span', 'gm-tag', 'RTSS'));
+      if (appName) tags.append(h('span', 'gm-tag', appName));
+      tags.append(h('span', 'gm-tag gm-rtss-state gm-rtss-' + state,
+        state === 'measuring' ? 'Measuring' : state === 'paused' ? 'Paused' : 'Idle'));
+      if (measuredSec > 0) tags.append(h('span', 'gm-tag', hms(measuredSec)));
+      topRow.append(tags);
+
+      const actions = h('div', 'gm-rtss-actions');
+      const btn = (label, action, active, disabled) => {
+        const b = h('button', 'gm-chip gm-rtss-btn' + (active ? ' on' : ''), label);
+        b.type = 'button';
+        b.disabled = !!disabled;
+        b.addEventListener('click', (e) => { e.stopPropagation(); rtssAction(action); });
+        return b;
+      };
+      actions.append(
+        btn('Measure', 'measure', state === 'measuring', false),
+        btn('Pause', 'pause', state === 'paused', state !== 'measuring'),
+        btn('New', 'new', false, false)
+      );
+      topRow.append(actions);
+      main.append(topRow);
+
+      if (status !== 'ok') {
+        const note = h('div', 'gm-note gm-rtss-note', message);
+        if (appName && status === 'game_not_detected') {
+          note.append(h('div', 'gm-sub', appName));
+        }
+        main.append(note);
+      } else {
+        const fb = h('div', 'gm-fpsbox');
+        fb.append(
+          h('span', 'gm-fps ' + fpsClass(fps), fps != null ? Math.round(fps) : '—'),
+          h('span', 'gm-fps-unit', 'FPS')
+        );
+        if (ft != null) fb.append(h('span', 'gm-sub gm-ft', `${r1(ft)} ms`));
+        main.append(fb);
+      }
+
+      const kpis = h('div', 'gm-kpis');
+      if (lowsOn) {
+        kpis.append(
+          kpi(low1 != null ? Math.round(low1) : null, '1% low', fpsClass(low1)),
+          kpi(low01 != null ? Math.round(low01) : null, t('w.games.low01'), fpsClass(low01))
+        );
+      }
+      kpis.append(
+        kpi(avg != null ? Math.round(avg) : null, t('w.games.avg'), fpsClass(avg)),
+        kpi(max != null ? Math.round(max) : null, t('w.games.max'), '')
+      );
+      main.append(kpis);
+
+      if (chartOn) {
+        const chartBox = h('div', 'gm-chart');
+        chartBox.append(h('div', 'gm-lbl', 'FPS · 60 s'), h('canvas', 'gm-canvas'));
+        main.append(chartBox);
+      }
+      body.append(main);
+      if (hardwareOn) body.append(sysCol(null));
+      root.append(body);
+      // Match collector mode on narrow containers (<= 740px): CSS hides .gm-fpscol and .gm-sys
+      // unless data-tab is set on .gm-root.
+      if (tab === 'totals' || (tab === 'pc' && !hardwareOn)) tab = 'session';
+      const tabs = h('div', 'gm-tabs');
+      const tabList = [['session', t('w.games.sessionTab')], ...(hardwareOn ? [['pc', t('w.games.pc')]] : [])];
+      for (const [value, label] of tabList) {
+        const tb = h('button', 'gm-tab' + (tab === value ? ' on' : ''));
+        tb.type = 'button';
+        tb.dataset.fk = 'tab:' + value;
+        tb.textContent = label;
+        tb.setAttribute('aria-pressed', String(tab === value));
+        tb.addEventListener('click', (e) => { e.stopPropagation(); tab = value; lastKey = ''; paint(); });
+        tabs.append(tb);
+      }
+      root.prepend(tabs);
+      root.dataset.tab = tab;
+      const cv = body.querySelector('.gm-canvas');
+      if (cv) requestAnimationFrame(() => drawChart(cv, hist, avg, max, { fullWidth: true }));
+    };
+
     const paint = () => {
+      if (source === 'rtss') { paintRtss(); return; }
       const d = payload();
       const st = statsPayload();
       // staleness is judged before the unchanged-key return: a tick after 15 s of silence must still turn the

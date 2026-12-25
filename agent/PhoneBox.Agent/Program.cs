@@ -188,6 +188,7 @@ builder.Services.AddSingleton<Numpad>();
 builder.Services.AddSingleton<Dictation>();
 builder.Services.AddSingleton<SpectrumAnalyzer>();
 AddMonitor<SystemMonitor>(builder.Services);
+AddMonitor<RtssMonitor>(builder.Services);
 AddMonitor<MediaMonitor>(builder.Services);
 AddMonitor<QuotaMonitor>(builder.Services);
 AddMonitor<LlamaSwapMonitor>(builder.Services);
@@ -816,11 +817,12 @@ app.MapPost("/api/shortcuts/test", async (HttpRequest req, ConfigStore cfg, Push
     return err is null ? Results.Ok() : Results.BadRequest(new { error = err });
 });
 
-app.MapGet("/api/info", (AdbReverse adb, ConfigStore cfg, SystemMonitor monitor, AdbAutoConnect wifiAdb) => Results.Json(new
+app.MapGet("/api/info", (AdbReverse adb, ConfigStore cfg, SystemMonitor monitor, RtssMonitor rtss, AdbAutoConnect wifiAdb) => Results.Json(new
 {
     version = AppPaths.Version,
     os = AppPaths.Os,
     sensors = new { lhm = monitor.LhmStatus, source = monitor.SensorSource },
+    fps = new { source = RtssMonitor.ActiveSource(cfg.Get()), rtss = rtss.Info() },
     configPath = cfg.Path,
     logPath = AppPaths.LogPath,
     adb = AdbReverse.FindAdb(cfg.Get().AdbPath),
@@ -990,6 +992,7 @@ object State(IServiceProvider sp, long? ev, bool includeAndroid = true, string? 
         evSeq = push.Seq,
         events = ev is { } since ? push.Since(since).Where(e => e.Reaches(device)).ToList() : [],
         pc = sp.GetRequiredService<SystemMonitor>().Read(), // a panel reads it: GPU data is wanted (#1474)
+        rtss = StateParts.Read("rtss", () => cfgNow is not null && RtssMonitor.WidgetShown(cfgNow) ? sp.GetRequiredService<RtssMonitor>().Snapshot() : null),
         // the last reading only: a widget that shows the media asks for fresh ones through GET /api/media (#523)
         media = mediaNow,
         audio = audioNow,
@@ -1564,6 +1567,10 @@ app.MapPost("/api/rules/pause", (int? minutes, RuleEngine rules) =>
 bool PhoneMicCaptured(IServiceProvider sp, int localPort, string? authorization) =>
     localPort == usb.Port && sp.GetRequiredService<ConfigStore>().Get().PhoneMic.Bluetooth
     && sp.GetRequiredService<PhoneMic>().IsCaptured(usb.SerialsOf(authorization));
+
+app.MapPost("/api/games/rtss/measure", (RtssMonitor rtss) => Results.Json(rtss.Measure()));
+app.MapPost("/api/games/rtss/pause", (RtssMonitor rtss) => Results.Json(rtss.Pause()));
+app.MapPost("/api/games/rtss/new", (RtssMonitor rtss) => Results.Json(rtss.New()));
 
 app.MapGet("/api/state", (long? ev, HttpContext ctx) =>
     Results.Json(State(ctx.RequestServices, ev, !RequestGate.IsIosApp(ctx.Request.Headers), ctx.Request.Headers["X-PhoneBox-Device"].ToString(),

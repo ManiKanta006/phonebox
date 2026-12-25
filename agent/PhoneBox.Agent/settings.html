@@ -870,6 +870,10 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
             </div>
             <div class="row" style="margin:12px 0 4px"><label class="switch"><input type="checkbox" data-bind="nvidiaSmi" aria-labelledby="nvidiaSmiLabel"><span></span></label> <span id="nvidiaSmiLabel" data-i18n="s.gpu.nvidiaSmi">Read NVIDIA cards with nvidia-smi</span></div>
             <p class="hint" data-i18n="s.gpu.nvidiaSmiHint">Turn this off if your screens go black for a moment while PhoneBox runs. nvidia-smi is then never started, and LibreHardwareMonitor (or Windows) supplies the GPU readings.</p>
+            <p class="hint" id="rtssHelp" hidden style="margin-top:10px">
+              Games FPS source: <strong id="rtssSource">collector</strong>
+              <span id="rtssStatus" role="status"></span>
+            </p>
           </div>
         </div>
       </div>
@@ -9673,6 +9677,25 @@ async function loadInfo() {
     if (afterburner) delete lhmStatus.dataset.i18n;
     else lhmStatus.dataset.i18n = lhmKey;
     if (lhmStatus.textContent !== lhmText) lhmStatus.textContent = lhmText;
+    const rtssHelp = $('rtssHelp');
+    if (rtssHelp) {
+      rtssHelp.hidden = osName !== 'windows';
+      const fpsInfo = i.fps;
+      const srcLabel = fpsInfo?.source === 'rtss' ? 'RTSS' : 'Games Tab collector';
+      $('rtssSource').textContent = srcLabel;
+      const rtss = fpsInfo?.rtss;
+      let rtssText = '';
+      if (fpsInfo?.source === 'rtss' && rtss) {
+        if (rtss.status === 'ok') {
+          const fpsPart = typeof rtss.fps === 'number' && Number.isFinite(rtss.fps) ? ` · ${Math.round(rtss.fps)} fps` : '';
+          const appPart = rtss.app ? ` · ${rtss.app}` : '';
+          rtssText = ` · ${rtss.state || 'idle'}${fpsPart}${appPart}`;
+        } else {
+          rtssText = ` · ${rtss.message || 'RTSS not running'}`;
+        }
+      }
+      if ($('rtssStatus').textContent !== rtssText) $('rtssStatus').textContent = rtssText;
+    }
     $('cameraScreen').hidden = false;
     $('cameraAddScreen').hidden = osName !== 'windows'; // ffmpeg's gdigrab: Windows only; a browser tab works everywhere
     if ($('phoneMicCard')) { $('phoneMicCard').hidden = osName !== 'windows'; if (osName === 'windows') renderPhoneMicState(); }

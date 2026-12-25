@@ -306,7 +306,9 @@ like every other sender (see [Webhooks](#webhooks)). Cover art is off until you 
 servers (a pushed cover address is only ever loaded from those hosts; anything else falls back to the collector's icon);
 with it off only the icons the collector pushes show. The widget's sections — chart, hardware, lows, play-time
 board, game picker — can
-each be turned off, and the play-time board starts on the last 7 days or on the total, your choice.
+each be turned off, and the play-time board starts on the last 7 days or on the total, your choice. On Windows, the
+widget can also switch its **FPS source** to **RivaTuner Statistics Server (Windows, read-only)** to measure chosen
+stretches of gameplay with a 60-second chart and **Measure / Pause / New** buttons; see [RTSS FPS source](RTSS.md).
 
 Starting a game from the phone is off by default: turn on **Let the phone start games** in the widget's options. Each
 Game library widget decides for itself: for a Steam game or a game found outside Steam, the agent checks the option
