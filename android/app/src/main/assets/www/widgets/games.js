@@ -385,21 +385,81 @@ W.games = {
       }
     };
 
+    const rtssStatusText = (code) => {
+      const key = code === 'not_installed' || code === 'not_running' || code === 'no_game' || code === 'game_not_detected'
+        ? code : 'not_running';
+      return t('w.games.rtss.status.' + key);
+    };
+
+    let rtssView = null;
+    const ensureRtssView = () => {
+      if (rtssView) return rtssView;
+      root.replaceChildren();
+      root.classList.add('gm-rtss');
+
+      const tabs = h('div', 'gm-tabs');
+      const tabEls = new Map();
+      const tabList = [['session', t('w.games.sessionTab')], ...(hardwareOn ? [['pc', t('w.games.pc')]] : [])];
+      for (const [value, label] of tabList) {
+        const tb = h('button', 'gm-tab');
+        tb.type = 'button';
+        tb.dataset.fk = 'tab:' + value;
+        tb.textContent = label;
+        tb.addEventListener('click', (e) => { e.stopPropagation(); tab = value; lastKey = ''; paint(); });
+        tabEls.set(value, tb);
+        tabs.append(tb);
+      }
+
+      const body = h('div', 'gm-body gm-rtss-body');
+      const main = h('div', 'gm-col gm-fpscol');
+      const topRow = h('div', 'gm-rtss-head');
+      const tags = h('div', 'gm-tags');
+      const actions = h('div', 'gm-rtss-actions');
+
+      const makeBtn = (action, labelKey) => {
+        const b = h('button', 'gm-chip gm-rtss-btn', t(labelKey));
+        b.type = 'button';
+        b.dataset.rtssAction = action;
+        b.addEventListener('click', (e) => { e.stopPropagation(); rtssAction(action); });
+        return b;
+      };
+      const btnMeasure = makeBtn('measure', 'w.games.rtss.measure');
+      const btnPause = makeBtn('pause', 'w.games.rtss.pause');
+      const btnNew = makeBtn('new', 'w.games.rtss.new');
+      actions.append(btnMeasure, btnPause, btnNew);
+      topRow.append(tags, actions);
+
+      const content = h('div', 'gm-rtss-content');
+      const kpis = h('div', 'gm-kpis');
+      const chartBox = chartOn ? h('div', 'gm-chart') : null;
+      const chartLbl = chartOn ? h('div', 'gm-lbl', t('w.games.rtss.chart')) : null;
+      const cv = chartOn ? h('canvas', 'gm-canvas') : null;
+      if (chartBox) chartBox.append(chartLbl, cv);
+
+      main.append(topRow, content, kpis);
+      if (chartBox) main.append(chartBox);
+      body.append(main);
+
+      const sysWrap = hardwareOn ? h('div', 'gm-rtss-sys') : null;
+      if (sysWrap) body.append(sysWrap);
+
+      root.append(tabs, body);
+      rtssView = { tabs, tabEls, tags, btnMeasure, btnPause, btnNew, content, kpis, chartLbl, cv, sysWrap };
+      return rtssView;
+    };
+
     const paintRtss = () => {
       const r = D.state?.rtss;
       const key = JSON.stringify(['rtss', r, D.state?.pc, box.clientWidth, box.clientHeight, tab, chartOn, hardwareOn, lowsOn]);
       if (key === lastKey) return;
       lastKey = key;
-      root.replaceChildren();
+      const v = ensureRtssView();
       box.classList.toggle('gm-play', r?.status === 'ok');
       box.classList.toggle('gm-bgonly', false);
-      root.classList.add('gm-rtss');
 
-      const body = h('div', 'gm-body gm-rtss-body');
-      const main = h('div', 'gm-col gm-fpscol');
       const status = typeof r?.status === 'string' ? r.status : 'not_running';
-      const state = typeof r?.state === 'string' ? r.state : 'idle';
-      const message = typeof r?.message === 'string' && r.message ? r.message : 'RTSS not running';
+      const state = r?.state === 'measuring' || r?.state === 'paused' ? r.state : 'idle';
+      const message = rtssStatusText(status);
       const appName = typeof r?.app === 'string' ? r.app : '';
       const fps = num(r?.fps);
       const ft = num(r?.frameTimeMs);
@@ -408,88 +468,67 @@ W.games = {
       const low01 = num(r?.low01);
       const max = num(r?.max);
       const measuredSec = num(r?.measuredSec) ?? 0;
-      const hist = Array.isArray(r?.hist) ? r.hist.filter((v) => typeof v === 'number' && Number.isFinite(v)) : [];
+      const hist = Array.isArray(r?.hist) ? r.hist.filter((x) => typeof x === 'number' && Number.isFinite(x)) : [];
 
-      const topRow = h('div', 'gm-rtss-head');
-      const tags = h('div', 'gm-tags');
-      tags.append(h('span', 'gm-tag', 'RTSS'));
-      if (appName) tags.append(h('span', 'gm-tag', appName));
-      tags.append(h('span', 'gm-tag gm-rtss-state gm-rtss-' + state,
-        state === 'measuring' ? 'Measuring' : state === 'paused' ? 'Paused' : 'Idle'));
-      if (measuredSec > 0) tags.append(h('span', 'gm-tag', hms(measuredSec)));
-      topRow.append(tags);
+      // Update tags in place (never touches the buttons).
+      const tagNodes = [h('span', 'gm-tag', 'RTSS')];
+      if (appName) tagNodes.push(h('span', 'gm-tag', appName));
+      tagNodes.push(h('span', 'gm-tag gm-rtss-state gm-rtss-' + state, t('w.games.rtss.' + state)));
+      if (measuredSec > 0) tagNodes.push(h('span', 'gm-tag', hms(measuredSec)));
+      v.tags.replaceChildren(...tagNodes);
 
-      const actions = h('div', 'gm-rtss-actions');
-      const btn = (label, action, active, disabled) => {
-        const b = h('button', 'gm-chip gm-rtss-btn' + (active ? ' on' : ''), label);
-        b.type = 'button';
-        b.disabled = !!disabled;
-        b.addEventListener('click', (e) => { e.stopPropagation(); rtssAction(action); });
-        return b;
-      };
-      actions.append(
-        btn('Measure', 'measure', state === 'measuring', false),
-        btn('Pause', 'pause', state === 'paused', state !== 'measuring'),
-        btn('New', 'new', false, false)
-      );
-      topRow.append(actions);
-      main.append(topRow);
+      // Mutate persistent button DOM elements in place so taps are never lost across state updates.
+      v.btnMeasure.textContent = t('w.games.rtss.measure');
+      v.btnMeasure.classList.toggle('on', state === 'measuring');
+      v.btnMeasure.setAttribute('aria-pressed', String(state === 'measuring'));
+      v.btnMeasure.disabled = false;
 
+      v.btnPause.textContent = t('w.games.rtss.pause');
+      v.btnPause.classList.toggle('on', state === 'paused');
+      v.btnPause.setAttribute('aria-pressed', String(state === 'paused'));
+      v.btnPause.disabled = state !== 'measuring';
+
+      v.btnNew.textContent = t('w.games.rtss.new');
+      v.btnNew.disabled = false;
+
+      // Live FPS or translated missing-state message.
       if (status !== 'ok') {
         const note = h('div', 'gm-note gm-rtss-note', message);
-        if (appName && status === 'game_not_detected') {
-          note.append(h('div', 'gm-sub', appName));
-        }
-        main.append(note);
+        if (appName && status === 'game_not_detected') note.append(h('div', 'gm-sub', appName));
+        v.content.replaceChildren(note);
       } else {
-        const fb = h('div', 'gm-fpsbox');
-        fb.append(
+        const fb = h('div', 'gm-fpsbox',
           h('span', 'gm-fps ' + fpsClass(fps), fps != null ? Math.round(fps) : '—'),
-          h('span', 'gm-fps-unit', 'FPS')
-        );
+          h('span', 'gm-fps-unit', 'FPS'));
         if (ft != null) fb.append(h('span', 'gm-sub gm-ft', `${r1(ft)} ms`));
-        main.append(fb);
+        v.content.replaceChildren(fb);
       }
 
-      const kpis = h('div', 'gm-kpis');
+      const kpiNodes = [];
       if (lowsOn) {
-        kpis.append(
+        kpiNodes.push(
           kpi(low1 != null ? Math.round(low1) : null, '1% low', fpsClass(low1)),
           kpi(low01 != null ? Math.round(low01) : null, t('w.games.low01'), fpsClass(low01))
         );
       }
-      kpis.append(
+      kpiNodes.push(
         kpi(avg != null ? Math.round(avg) : null, t('w.games.avg'), fpsClass(avg)),
         kpi(max != null ? Math.round(max) : null, t('w.games.max'), '')
       );
-      main.append(kpis);
+      v.kpis.replaceChildren(...kpiNodes);
 
-      if (chartOn) {
-        const chartBox = h('div', 'gm-chart');
-        chartBox.append(h('div', 'gm-lbl', 'FPS · 60 s'), h('canvas', 'gm-canvas'));
-        main.append(chartBox);
-      }
-      body.append(main);
-      if (hardwareOn) body.append(sysCol(null));
-      root.append(body);
-      // Match collector mode on narrow containers (<= 740px): CSS hides .gm-fpscol and .gm-sys
-      // unless data-tab is set on .gm-root.
+      if (v.chartLbl) v.chartLbl.textContent = t('w.games.rtss.chart');
+      if (v.sysWrap) v.sysWrap.replaceChildren(sysCol(null));
+
       if (tab === 'totals' || (tab === 'pc' && !hardwareOn)) tab = 'session';
-      const tabs = h('div', 'gm-tabs');
-      const tabList = [['session', t('w.games.sessionTab')], ...(hardwareOn ? [['pc', t('w.games.pc')]] : [])];
-      for (const [value, label] of tabList) {
-        const tb = h('button', 'gm-tab' + (tab === value ? ' on' : ''));
-        tb.type = 'button';
-        tb.dataset.fk = 'tab:' + value;
-        tb.textContent = label;
-        tb.setAttribute('aria-pressed', String(tab === value));
-        tb.addEventListener('click', (e) => { e.stopPropagation(); tab = value; lastKey = ''; paint(); });
-        tabs.append(tb);
+      for (const [val, tb] of v.tabEls.entries()) {
+        tb.classList.toggle('on', tab === val);
+        tb.setAttribute('aria-pressed', String(tab === val));
+        tb.textContent = val === 'pc' ? t('w.games.pc') : t('w.games.sessionTab');
       }
-      root.prepend(tabs);
       root.dataset.tab = tab;
-      const cv = body.querySelector('.gm-canvas');
-      if (cv) requestAnimationFrame(() => drawChart(cv, hist, avg, max, { fullWidth: true }));
+
+      if (v.cv) requestAnimationFrame(() => drawChart(v.cv, hist, avg, max, { fullWidth: true }));
     };
 
     const paint = () => {

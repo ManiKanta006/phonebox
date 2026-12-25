@@ -375,7 +375,7 @@
     return {
       update: window.__demoUpdate || null, ts: now() + (window.__demoClockSkew || 0), ...('__demoUtcOffset' in window ? { utcOffset: window.__demoUtcOffset, utcOffsetNext: window.__demoUtcOffsetNext || null } : {}), host: 'DESK-PC', os: window.__demoOs || 'windows', ...('__demoGestures' in window ? { gestures: window.__demoGestures } : {}), ...('__demoTouchpadScroll' in window ? { touchpadScroll: window.__demoTouchpadScroll } : {}), phoneMic: window.__demoPhoneMic || null, cfgVersion: cfgVersion(), pushVersion, ...(window.__demoNoAgentVersion ? {} : { agentVersion: '__demoAgentVersion' in window ? window.__demoAgentVersion : VERSION }), evSeq: seq, rules: ['music'], rulesPaused: rulesPaused > now() ? rulesPaused : null,
       events: since == null ? [] : events.filter((e) => e.seq > since),
-      rtss: demoRtssSnapshot(true),
+      rtss: window.__demoRtss || demoRtssSnapshot(true),
       pc: {
         cpu: Math.max(1, wave(37, 8, 46, 0, 6)), cpuName: 'AMD Ryzen 9 7950X 16-Core Processor', cpuTemp: wave(60, 52, 68), cpuPower: wave(41, 38, 96, 2, 4),
         cpuCores: Array.from({ length: 16 }, (_, i) => ({ number: i + 1, clockMhz: wave(30, 3200, 5400, i, 40) })),

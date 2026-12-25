@@ -42,7 +42,6 @@ internal sealed class RtssFpsSession
 {
     internal const int HistoryLength = 60;
     internal const int MaxMeasuredSamples = 36_000; // 10 hours at 1 Hz
-    internal const long MissingGraceMs = 2_000; // tolerate brief dropped frames while process is still present
 
     private readonly Lock _lock = new();
     private readonly List<double> _measured = [];
@@ -56,7 +55,7 @@ internal sealed class RtssFpsSession
     private uint? _pid;
     private string? _sessionApp;
     private uint? _sessionPid;
-    private long? _missingSinceMs;
+    private uint? _lastTime1Ms;
     private double _measuredSec;
     private long _updatedAt;
 
@@ -70,8 +69,6 @@ internal sealed class RtssFpsSession
 
             if (reading.Status == RtssStatus.Ok && reading.Fps is { } fps && double.IsFinite(fps) && fps > 0)
             {
-                _missingSinceMs = null;
-
                 // Switching to a different game/process resets the previous game's session cleanly.
                 var hadSessionGame = _sessionPid is not null || !string.IsNullOrEmpty(_sessionApp);
                 var sameGame = reading.ProcessId == _sessionPid
@@ -79,12 +76,21 @@ internal sealed class RtssFpsSession
                 if (hadSessionGame && !sameGame)
                     ResetSession(clearApp: true);
 
+                var duplicate = reading.Time1Ms is { } t1
+                    && _lastTime1Ms is { } prev
+                    && t1 == prev
+                    && reading.ProcessId == _sessionPid;
+
                 _sessionApp = reading.App;
                 _sessionPid = reading.ProcessId;
                 _app = reading.App;
                 _pid = reading.ProcessId;
                 _fps = fps;
                 _frameTimeMs = reading.FrameTimeMs ?? Math.Round(1000.0 / fps, 1);
+
+                // Never count the exact same dwTime1 reading twice across polls.
+                if (duplicate) return;
+                if (reading.Time1Ms is { } freshT1) _lastTime1Ms = freshT1;
 
                 // Keep the 60-second chart moving with live samples while not paused.
                 if (_state != RtssSessionState.Paused)
@@ -102,26 +108,16 @@ internal sealed class RtssFpsSession
                         _measuredSec += elapsedSec;
                 }
             }
-            else if (reading.Status is RtssStatus.NoGame or RtssStatus.NotRunning or RtssStatus.NotInstalled)
-            {
-                // Game closed or RTSS stopped: clear all session values immediately.
-                ResetSession(clearApp: true);
-            }
             else
             {
-                // GameNotDetected (process entry exists, no frames yet): avoid flickering resets on a brief drop.
+                // Keep accumulated session stats (avg / lows / max / hist / measuredSec) until the user
+                // taps New or a different game starts drawing. Only clear live readout and stop measuring.
                 _fps = null;
                 _frameTimeMs = null;
-                _missingSinceMs ??= now;
-                if (now - _missingSinceMs.Value >= MissingGraceMs)
-                {
-                    ResetSession(clearApp: true);
-                }
-                else
-                {
-                    _app = reading.App;
-                    _pid = reading.ProcessId;
-                }
+                if (_state == RtssSessionState.Measuring)
+                    _state = RtssSessionState.Idle;
+                _app = reading.Status == RtssStatus.GameNotDetected ? reading.App : null;
+                _pid = reading.Status == RtssStatus.GameNotDetected ? reading.ProcessId : null;
             }
         }
     }
@@ -162,7 +158,7 @@ internal sealed class RtssFpsSession
         _state = RtssSessionState.Idle;
         _fps = null;
         _frameTimeMs = null;
-        _missingSinceMs = null;
+        _lastTime1Ms = null;
         if (clearApp)
         {
             _app = null;

@@ -3,7 +3,6 @@ bin/
 obj/
 .vs/
 *.user
-out/
 
 # Android / Gradle
 android/.gradle/

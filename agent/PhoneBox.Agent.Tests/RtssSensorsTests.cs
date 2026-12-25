@@ -234,30 +234,31 @@ public sealed class RtssSensorsTests
     [Theory]
     [InlineData(false)] // measuring -> no_game
     [InlineData(true)]  // paused -> no_game
-    public void GameClosingResetsAllSessionValuesAndStateToIdle(bool pauseFirst)
+    public void GameClosingKeepsAccumulatedSessionAndStopsMeasuring(bool pauseFirst)
     {
         var session = new RtssFpsSession();
         session.Measure();
-        session.Record(new RtssReading(RtssStatus.Ok, 120, "Bioshock2HD.exe", 1111), 1.0, 1000);
-        session.Record(new RtssReading(RtssStatus.Ok, 140, "Bioshock2HD.exe", 1111), 1.0, 2000);
+        session.Record(new RtssReading(RtssStatus.Ok, 120, "Bioshock2HD.exe", 1111, Time1Ms: 1000), 1.0, 1000);
+        session.Record(new RtssReading(RtssStatus.Ok, 140, "Bioshock2HD.exe", 1111, Time1Ms: 2000), 1.0, 2000);
         if (pauseFirst) session.Pause();
 
         session.Record(new RtssReading(RtssStatus.NoGame), 1.0, 3000);
         var snap = session.Snapshot();
 
         Assert.Equal("no_game", snap.Status);
-        Assert.Equal("idle", snap.State);
+        Assert.Equal(pauseFirst ? "paused" : "idle", snap.State);
         Assert.Null(snap.Fps);
         Assert.Null(snap.FrameTimeMs);
-        Assert.Null(snap.Avg);
-        Assert.Null(snap.Low1);
-        Assert.Null(snap.Low01);
-        Assert.Null(snap.Max);
         Assert.Null(snap.App);
         Assert.Null(snap.ProcessId);
-        Assert.Equal(0, snap.Samples);
-        Assert.Equal(0.0, snap.MeasuredSec);
-        Assert.Empty(snap.Hist);
+        // Accumulated session stays intact until New or a different game draws.
+        Assert.Equal(2, snap.Samples);
+        Assert.Equal(2.0, snap.MeasuredSec);
+        Assert.Equal(130.0, snap.Avg);
+        Assert.Equal(120.0, snap.Low1);
+        Assert.Equal(120.0, snap.Low01);
+        Assert.Equal(140.0, snap.Max);
+        Assert.Equal(2, snap.Hist.Count);
     }
 
     [Fact]
@@ -265,10 +266,10 @@ public sealed class RtssSensorsTests
     {
         var session = new RtssFpsSession();
         session.Measure();
-        session.Record(new RtssReading(RtssStatus.Ok, 200, "GameA.exe", 1001), 1.0, 1000);
-        session.Record(new RtssReading(RtssStatus.Ok, 220, "GameA.exe", 1001), 1.0, 2000);
+        session.Record(new RtssReading(RtssStatus.Ok, 200, "GameA.exe", 1001, Time1Ms: 1000), 1.0, 1000);
+        session.Record(new RtssReading(RtssStatus.Ok, 220, "GameA.exe", 1001, Time1Ms: 2000), 1.0, 2000);
 
-        session.Record(new RtssReading(RtssStatus.Ok, 60, "GameB.exe", 2002), 1.0, 3000);
+        session.Record(new RtssReading(RtssStatus.Ok, 60, "GameB.exe", 2002, Time1Ms: 3000), 1.0, 3000);
         var snap = session.Snapshot();
 
         Assert.Equal("ok", snap.Status);
@@ -284,27 +285,57 @@ public sealed class RtssSensorsTests
     }
 
     [Fact]
-    public void BriefGameNotDetectedDoesNotFlickerResetUntilGracePeriodExpires()
+    public void StaleEntryIsTreatedAsNotDrawingWithWraparoundSafety()
+    {
+        var mem = Memory(new App(100, @"C:\Games\Paused.exe", Time0: 10_000, Time1: 11_000, Frames: 60));
+        Assert.Equal(RtssStatus.Ok, RtssSensors.Parse(mem, nowTickMs: 12_500).Status);      // 1.5 s old
+        Assert.Equal(RtssStatus.NoGame, RtssSensors.Parse(mem, nowTickMs: 13_001).Status);  // > 2 s old
+
+        // 32-bit tick wraparound: time1 just below uint.MaxValue, now just after 0.
+        var wrapMem = Memory(new App(101, @"C:\Games\Wrap.exe", Time0: uint.MaxValue - 1500, Time1: uint.MaxValue - 500, Frames: 60));
+        Assert.Equal(RtssStatus.Ok, RtssSensors.Parse(wrapMem, nowTickMs: 100).Status);     // 600 ms old across wrap
+        Assert.Equal(RtssStatus.NoGame, RtssSensors.Parse(wrapMem, nowTickMs: 2_000).Status); // 2500 ms old across wrap
+    }
+
+    [Fact]
+    public void DuplicateTime1ReadingIsNotCountedTwice()
     {
         var session = new RtssFpsSession();
         session.Measure();
-        session.Record(new RtssReading(RtssStatus.Ok, 100, "GameA.exe", 1001), 1.0, 1000);
+        session.Record(new RtssReading(RtssStatus.Ok, 120, "GameA.exe", 1001, Time1Ms: 5000), 1.0, 1000);
+        session.Record(new RtssReading(RtssStatus.Ok, 120, "GameA.exe", 1001, Time1Ms: 5000), 1.0, 2000);
+        session.Record(new RtssReading(RtssStatus.Ok, 120, "GameA.exe", 1001, Time1Ms: 5000), 1.0, 3000);
 
-        // Dropped frame 500 ms later: keep measured session intact.
-        session.Record(new RtssReading(RtssStatus.GameNotDetected, App: "GameA.exe", ProcessId: 1001), 1.0, 1500);
-        var mid = session.Snapshot();
-        Assert.Equal("measuring", mid.State);
-        Assert.Equal(1, mid.Samples);
-        Assert.Single(mid.Hist);
+        var snap = session.Snapshot();
+        Assert.Equal(1, snap.Samples);
+        Assert.Equal(1.0, snap.MeasuredSec);
+        Assert.Single(snap.Hist);
 
-        // Still missing after grace period (2000 ms): reset cleanly.
-        session.Record(new RtssReading(RtssStatus.GameNotDetected, App: "GameA.exe", ProcessId: 1001), 1.0, 3600);
-        var after = session.Snapshot();
-        Assert.Equal("idle", after.State);
-        Assert.Equal(0, after.Samples);
-        Assert.Empty(after.Hist);
-        Assert.Null(after.App);
-        Assert.Null(after.ProcessId);
+        // Next distinct Time1Ms IS counted.
+        session.Record(new RtssReading(RtssStatus.Ok, 100, "GameA.exe", 1001, Time1Ms: 6000), 1.0, 4000);
+        var next = session.Snapshot();
+        Assert.Equal(2, next.Samples);
+        Assert.Equal(2.0, next.MeasuredSec);
+        Assert.Equal(2, next.Hist.Count);
+        Assert.Equal(110.0, next.Avg);
+    }
+
+    [Fact]
+    public void GameNotDetectedKeepsAccumulatedSessionAndClearsLiveFps()
+    {
+        var session = new RtssFpsSession();
+        session.Measure();
+        session.Record(new RtssReading(RtssStatus.Ok, 100, "GameA.exe", 1001, Time1Ms: 1000), 1.0, 1000);
+
+        session.Record(new RtssReading(RtssStatus.GameNotDetected, App: "GameA.exe", ProcessId: 1001), 1.0, 5000);
+        var snap = session.Snapshot();
+        Assert.Equal("game_not_detected", snap.Status);
+        Assert.Equal("idle", snap.State);
+        Assert.Null(snap.Fps);
+        Assert.Equal("GameA.exe", snap.App);
+        Assert.Equal(1, snap.Samples);
+        Assert.Equal(100.0, snap.Avg);
+        Assert.Single(snap.Hist);
     }
 }
 

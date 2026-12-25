@@ -3,6 +3,7 @@ using System.Text;
 #if WINDOWS
 using System.Buffers;
 using System.IO.MemoryMappedFiles;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
 #endif
 
@@ -45,6 +46,7 @@ internal static class RtssSensors
     internal const int MaxAppEntrySize = 64 * 1024;
     internal const int MaxArrOffset = 64 * 1024 * 1024;
     internal const double MaxPlausibleFps = 2000.0;
+    internal const uint StaleEntryMs = 2_000;         // entries older than ~2 s are treated as not drawing
 
     internal static string Code(RtssStatus status) => status switch
     {
@@ -68,6 +70,9 @@ internal static class RtssSensors
 
 #if WINDOWS
     private const string MapName = "RTSSSharedMemoryV2";
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetTickCount();
 
     /// <summary>Checks common install paths and uninstall registry keys without starting anything.</summary>
     public static bool IsInstalled()
@@ -115,7 +120,7 @@ internal static class RtssSensors
             {
                 view.Position = 0;
                 view.ReadExactly(buffer, 0, length);
-                return Parse(buffer.AsSpan(0, length));
+                return Parse(buffer.AsSpan(0, length), GetTickCount());
             }
             finally
             {
@@ -153,8 +158,10 @@ internal static class RtssSensors
 
     /// <summary>
     /// Reads a copy of RTSS shared memory and selects the active drawing app with valid FPS.
+    /// When <paramref name="nowTickMs"/> is supplied (32-bit <c>GetTickCount()</c> clock), entries whose
+    /// <c>dwTime1</c> is older than <see cref="StaleEntryMs"/> are treated as not drawing (wraparound-safe).
     /// </summary>
-    internal static RtssReading Parse(ReadOnlySpan<byte> mem)
+    internal static RtssReading Parse(ReadOnlySpan<byte> mem, uint? nowTickMs = null)
     {
         if (Length(mem) is not { } length || length > mem.Length)
             return new RtssReading(RtssStatus.NotRunning);
@@ -174,13 +181,21 @@ internal static class RtssSensors
             if (pid == 0) continue;
 
             var name = ShortName(mem.Slice(o + 4, NameLength));
-            firstPid ??= pid;
-            firstApp ??= name;
-
             var time0 = U32(mem, o + 4 + NameLength + 4);
             var time1 = U32(mem, o + 4 + NameLength + 8);
             var frames = U32(mem, o + 4 + NameLength + 12);
-            if (frames == 0 || time1 <= time0) continue;
+
+            if (frames == 0 || time1 <= time0)
+            {
+                // Process exists in RTSS, no frame window yet.
+                firstPid ??= pid;
+                firstApp ??= name;
+                continue;
+            }
+
+            // Treat stale entries (older than ~2 s on the 32-bit tick clock, wraparound-safe) as not drawing.
+            if (nowTickMs is { } tick && unchecked(tick - time1) > StaleEntryMs)
+                continue;
 
             var windowMs = time1 - time0;
             var fps = 1000.0 * frames / windowMs;

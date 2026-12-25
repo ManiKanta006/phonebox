@@ -871,7 +871,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
             <div class="row" style="margin:12px 0 4px"><label class="switch"><input type="checkbox" data-bind="nvidiaSmi" aria-labelledby="nvidiaSmiLabel"><span></span></label> <span id="nvidiaSmiLabel" data-i18n="s.gpu.nvidiaSmi">Read NVIDIA cards with nvidia-smi</span></div>
             <p class="hint" data-i18n="s.gpu.nvidiaSmiHint">Turn this off if your screens go black for a moment while PhoneBox runs. nvidia-smi is then never started, and LibreHardwareMonitor (or Windows) supplies the GPU readings.</p>
             <p class="hint" id="rtssHelp" hidden style="margin-top:10px">
-              Games FPS source: <strong id="rtssSource">collector</strong>
+              <span data-i18n="s.rtss.label">Games FPS source:</span> <strong id="rtssSource"></strong>
               <span id="rtssStatus" role="status"></span>
             </p>
           </div>
@@ -2191,6 +2191,7 @@ codex</pre>
 <script src="../panel/locale-zz-clock-zone.js"></script>
 <script src="../panel/locale-zz-dev-servers.js"></script>
 <script src="../panel/locale-zz-games.js"></script>
+<script src="../panel/locale-zz-rtss.js"></script>
 <script src="../panel/locale-zz-output-icons.js"></script>
 <script src="../panel/locale-zz-quota-accounts.js"></script>
 <script src="../panel/locale-zz-quota-limits.js"></script>
@@ -9681,7 +9682,7 @@ async function loadInfo() {
     if (rtssHelp) {
       rtssHelp.hidden = osName !== 'windows';
       const fpsInfo = i.fps;
-      const srcLabel = fpsInfo?.source === 'rtss' ? 'RTSS' : 'Games Tab collector';
+      const srcLabel = t(fpsInfo?.source === 'rtss' ? 's.rtss.rtss' : 's.rtss.collector');
       $('rtssSource').textContent = srcLabel;
       const rtss = fpsInfo?.rtss;
       let rtssText = '';
@@ -9689,9 +9690,11 @@ async function loadInfo() {
         if (rtss.status === 'ok') {
           const fpsPart = typeof rtss.fps === 'number' && Number.isFinite(rtss.fps) ? ` · ${Math.round(rtss.fps)} fps` : '';
           const appPart = rtss.app ? ` · ${rtss.app}` : '';
-          rtssText = ` · ${rtss.state || 'idle'}${fpsPart}${appPart}`;
+          const stKey = rtss.state === 'measuring' || rtss.state === 'paused' ? rtss.state : 'idle';
+          rtssText = ` · ${t('w.games.rtss.' + stKey)}${fpsPart}${appPart}`;
         } else {
-          rtssText = ` · ${rtss.message || 'RTSS not running'}`;
+          const code = ['not_installed', 'not_running', 'no_game', 'game_not_detected'].includes(rtss.status) ? rtss.status : 'not_running';
+          rtssText = ` · ${t('w.games.rtss.status.' + code)}`;
         }
       }
       if ($('rtssStatus').textContent !== rtssText) $('rtssStatus').textContent = rtssText;

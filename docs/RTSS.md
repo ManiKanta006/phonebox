@@ -47,14 +47,19 @@ Settings also shows the active **Games FPS source** and live RTSS status under t
 while `Idle` or `Paused`. The live FPS readout and 60-second chart continue updating while `Idle` and freeze while
 `Paused`.
 
-## Automatic reset behavior
+> **About 1% low and 0.1% low:** These values are calculated from **one FPS reading per second** (the slowest seconds
+> in your measured stretches), not the slowest individual frames that some frame-capture tools show. Duplicate readings
+> with the same RTSS `dwTime1` timestamp are skipped so a stalled counter is never counted twice.
 
-- **Game closed or RTSS stopped** (`no_game`, `not_running`, `not_installed`): immediately clears `fps`, `frameTimeMs`,
-  `avg`, `low1`, `low01`, `max`, `app`, `processId`, `samples`, `measuredSec`, and `hist`, and resets the state to `Idle`.
+## Session retention and resets
+
+- **Game closed, paused, or stopped drawing** (`no_game`, `not_running`, `not_installed`, or `game_not_detected` —
+  including entries whose `dwTime1` is more than ~2 seconds behind the Windows tick clock): live `fps` / `frameTimeMs`
+  clear and measuring stops (`Idle`), **keeping** your accumulated `AVG`, `1% low`, `0.1% low`, `MAX`, `samples`,
+  `measuredSec`, and 60-second chart so you can still read the result.
 - **Switched to a different game/process:** clears the previous game's session values before recording the new game.
-- **Brief frame drop (`game_not_detected`):** keeps the current session for a **2-second grace period** while the
-  process entry is still present in RTSS, avoiding flickering resets. If the game stays undetected past 2 seconds, the
-  session resets to `Idle`.
+- **Manual New button:** clears measured samples, `AVG`, `1% low`, `0.1% low`, `MAX`, elapsed timer, and the 60-second
+  chart history, and sets the state back to `Idle` while keeping the active game label.
 
 ## Troubleshooting
 
