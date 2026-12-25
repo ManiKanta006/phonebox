@@ -35,7 +35,8 @@
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>試試現場演示</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>下載</b></a>
+  <a href="#windows-installer"><b>下載 Windows 版</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>所有下載</b></a>
 </p>
 
 <p align="center"><img src="hero-0.6.png" width="900" alt="PhoneBox 顯示自動化、家庭和計劃頁面 Android 電話"></p>
@@ -56,6 +57,24 @@
 使用 Android 5.0 或更高版本的手機(建議使用 Android 6 或更高版 本)和受支持的電腦。
 
 ### 1. 安裝桌面代理
+
+<a id="windows-installer"></a>
+
+#### Windows 安裝程式
+
+適用於 **Windows 10/11 x64**，不需要終端機：
+
+1. 開啟[最新版本](https://github.com/ersinkoc/phonebox/releases/latest)，在 **Assets** 下方下載 `PhoneBox-<version>-win-x64-setup.exe`。
+2. 執行該檔案，不需要系統管理員權限。最後請保持勾選 **Start PhoneBox now**。
+3. 按兩下時鐘旁的 PhoneBox 圖示開啟設定（預設位址為 <http://127.0.0.1:8765>）。
+
+> **Windows 可能會顯示警告：** 安裝程式尚未簽署，因此 SmartScreen 可能會發出警告。如果是從本儲存庫的發行頁面下載的，請選擇**其他資訊 → 仍要執行**（*More info → Run anyway*）。如果遭 Smart App Control 封鎖，則沒有此選項：請保持該防護開啟，並查看[安裝警告](SETUP.md#quick-start)。
+
+安裝程式不包含 **USB** 連線所需的 adb：請在終端機執行 `winget install Google.PlatformTools`，或使用下方的安裝指令碼，它會詢問是否安裝 adb。**Wi-Fi** 連線不需要 adb。
+
+安裝程式也不會安裝手機應用程式：透過 USB 連接手機後，請在設定中選擇 **一般 → 安裝手機應用**。
+
+#### 安裝指令碼
 
 在 Windows 10/11 x64 上，請在 PowerShell 執行以下指令。
 

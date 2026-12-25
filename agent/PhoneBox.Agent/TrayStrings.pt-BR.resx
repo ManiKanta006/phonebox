@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>{0} está conectado por USB e esperando você confiar nele. Clique para abrir as configurações.</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>O PhoneBox não conseguiu abrir o painel no celular. Verifique se o celular ainda está conectado e tente de novo.</value>
+    </data>
 </root>

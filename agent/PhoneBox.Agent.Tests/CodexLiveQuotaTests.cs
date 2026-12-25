@@ -276,6 +276,32 @@ public sealed class CodexLiveQuotaTests
     }
 
     [Fact]
+    public async Task ALiveReadingStaysFreshForTwiceTheConfiguredInterval()
+    {
+        var root = Directory.CreateTempSubdirectory("pb-codex-stale-").FullName;
+        try
+        {
+            var path = Path.Combine(root, "config.json");
+            File.WriteAllText(path, """{"codexBar":{"codexLiveQuota":true,"cliIntervalMinutes":10,"providers":["codex"]}}""");
+            var agent = new QuotaMonitor(new ConfigStore(path), NullLogger<QuotaMonitor>.Instance);
+            await agent.RefreshCodexOnceAsync(() => "fake", (_, _) => Task.FromResult(Parse("{\"rateLimits\":" + Rate + "}")), default);
+            Assert.Equal(1_200_000, agent.CodexLiveStaleMsNow());
+            Assert.Equal("codex-app-server", agent.CodexSnapshot(1000 + 1_200_000)!.Source);
+            Assert.Contains("stale", agent.CodexSnapshot(1000 + 1_200_001)!.Error);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public void AShorterIntervalBringsASuccessfulPollForwardAndKeepsAFailureBackoff()
+    {
+        Assert.Equal(1_000_000 + 180_000, QuotaMonitor.RescheduleCliDeadline(1_000_000, 1_000_000 + 600_000, 1_000_000 + 60_000, 180_000, QuotaMonitor.CodexLiveOutcome.Ok));
+        Assert.Equal(1_000_000 + 240_000, QuotaMonitor.RescheduleCliDeadline(1_000_000, 1_000_000 + 240_000, 1_000_000 + 60_000, 180_000, QuotaMonitor.CodexLiveOutcome.Failed));
+        Assert.Equal(1_000_000 + 600_000, QuotaMonitor.RescheduleCliDeadline(1_000_000, 1_000_000 + 240_000, 1_000_000 + 60_000, 600_000, QuotaMonitor.CodexLiveOutcome.Failed));
+        Assert.Equal(1_000_000 + 600_000, QuotaMonitor.RescheduleCliDeadline(1_000_000, 1_000_000 + 180_000, 1_000_000 + 181_000, 600_000, QuotaMonitor.CodexLiveOutcome.Failed));
+    }
+
+    [Fact]
     public async Task FailureDoesNotShowPreviousLiveReadingAndNextPollRecovers()
     {
         var agent = new QuotaMonitor(NullLogger<QuotaMonitor>.Instance);

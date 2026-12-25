@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>{0} este conectat prin USB și așteaptă să îi acorzi încredere. Dă clic pentru a deschide setările.</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>PhoneBox nu a putut deschide panoul pe telefon. Verifică dacă telefonul este încă conectat, apoi încearcă din nou.</value>
+    </data>
 </root>

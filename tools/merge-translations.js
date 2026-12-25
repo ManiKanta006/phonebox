@@ -102,7 +102,7 @@ function encode(text, quote) {
 const packCache = new Map();
 function packLiteral(text) {
   if (packCache.has(text)) return packCache.get(text);
-  const start = text.indexOf('{', text.indexOf('{', text.indexOf('Object.assign')) + 1);
+  const start = text.indexOf('{', text.indexOf('{', text.indexOf('window.PhoneBoxLocaleData = ')) + 1);
   const end = text.lastIndexOf('}') + 1;
   const lit = { start, end, data: JSON.parse(text.slice(start, end)) };
   packCache.set(text, lit);

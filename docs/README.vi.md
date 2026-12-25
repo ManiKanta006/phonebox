@@ -36,7 +36,8 @@ Windows, Linux và macOS. Không cần root, tài khoản PhoneBox hay dịch v�
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Dùng thử bản demo trực tiếp</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Tải xuống</b></a> ·
+  <a href="#windows-installer"><b>Tải xuống cho Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Tất cả bản tải xuống</b></a> ·
   <a href="#bắt-đầu-nhanh"><b>Bắt đầu nhanh</b></a>
 </p>
 
@@ -73,6 +74,24 @@ Chạm vào một phiên AI để xem chi tiết về mô hình, thời gian và
 Bạn cần một chiếc **điện thoại Android 5+** (khuyến nghị Android 6 trở lên) và một máy tính được hỗ trợ. USB dùng cáp dữ liệu và gỡ lỗi USB; ghép nối qua Wi-Fi thì không cần cả hai thứ đó. Các agent bản phát hành đã kèm sẵn .NET, nên bạn không cần cài thêm runtime.
 
 ### 1. Cài đặt agent trên máy tính
+
+<a id="windows-installer"></a>
+
+#### Trình cài đặt cho Windows
+
+Dành cho **Windows 10/11 x64**, không cần terminal:
+
+1. Mở [bản phát hành mới nhất](https://github.com/ersinkoc/phonebox/releases/latest) và tải `PhoneBox-<version>-win-x64-setup.exe` trong mục **Assets**.
+2. Chạy tệp đó. Không cần quyền quản trị viên. Ở bước cuối, giữ nguyên dấu chọn **Start PhoneBox now**.
+3. Nhấp đúp vào biểu tượng PhoneBox cạnh đồng hồ để mở trang cài đặt (mặc định là <http://127.0.0.1:8765>).
+
+> **Windows có thể hiện cảnh báo:** trình cài đặt chưa được ký số nên SmartScreen có thể cảnh báo. Nếu bạn đã tải nó từ trang phát hành của kho mã này, hãy chọn **Thông tin thêm → Vẫn chạy** (*More info → Run anyway*). Nếu Smart App Control chặn nó thì không có lựa chọn này: hãy giữ tính năng bảo vệ đó bật và xem [cảnh báo khi cài đặt](SETUP.md#quick-start).
+
+Trình cài đặt không kèm adb, thành phần cần cho kết nối **USB**: chạy `winget install Google.PlatformTools` trong terminal, hoặc dùng script cài đặt bên dưới, script này sẽ đề nghị cài adb. **Wi-Fi** hoạt động mà không cần adb.
+
+Trình cài đặt cũng không cài ứng dụng trên điện thoại: khi đã kết nối điện thoại qua USB, hãy chọn **Chung → Cài ứng dụng điện thoại** trong trang cài đặt.
+
+#### Script cài đặt
 
 **Windows 10/11 x64 hoặc Windows 11 ARM64** — dán vào một cửa sổ PowerShell thông thường:
 

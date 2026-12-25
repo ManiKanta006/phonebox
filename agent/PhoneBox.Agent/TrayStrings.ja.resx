@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>{0} が USB で接続され、あなたの信頼を待っています。クリックすると設定が開きます。</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>PhoneBox はスマートフォンでパネルを開けませんでした。スマートフォンがまだ接続されているか確認して、もう一度お試しください。</value>
+    </data>
 </root>

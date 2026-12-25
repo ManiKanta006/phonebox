@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>{0} 已通过 USB 连接，正在等待你的信任。点击打开设置。</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>PhoneBox 无法在手机上打开面板。请确认手机仍处于连接状态，然后重试。</value>
+    </data>
 </root>

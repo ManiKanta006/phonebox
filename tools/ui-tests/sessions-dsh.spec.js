@@ -40,8 +40,8 @@ test('a DSH row shows its own glyph, name and model', async ({ page }) => {
   await setWork(page, [dshRow]);
   await expect(row(page)).toHaveCount(1);
   await expect(row(page).locator('.tl.dsh')).toHaveText('✦');
-  // without a shared title the row is the project (the name the agent sends is the project and its id)
-  await expect(row(page).locator('.nm')).toHaveText('phonebox');
+  // without a shared title the row is the project and four chars of the session id (the name the agent sends)
+  await expect(row(page).locator('.nm')).toHaveText('phonebox-a1b2');
   await expect(row(page).locator('.sess-meta')).toContainText('deepseek-flash');
 });
 
@@ -68,9 +68,11 @@ test('Settings: the DSH switches are off by default and save where they belong',
   await page.waitForFunction(() => typeof cfg === 'object' && cfg);
   const sessions = page.locator('input[data-bind="dsh.sessions"]');
   const titles = page.locator('input[data-bind="dsh.shareSessionTitles"]');
+  const conversation = page.locator('input[data-bind="dsh.shareConversation"]');
 
   await expect(sessions).not.toBeChecked();
   await expect(titles).not.toBeChecked();
+  await expect(conversation).not.toBeChecked();
 
   const claudeBefore = await page.evaluate(() => cfg.claude?.phoneApprovals);
   await sessions.evaluate((el) => { el.checked = true; el.dispatchEvent(new Event('change')); });

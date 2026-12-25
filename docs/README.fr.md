@@ -36,7 +36,8 @@ Windows, Linux et macOS. Sans root, sans compte PhoneBox et sans service cloud.<
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Essayer la démo</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Télécharger</b></a> ·
+  <a href="#windows-installer"><b>Télécharger pour Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Tous les téléchargements</b></a> ·
   <a href="#démarrage-rapide"><b>Démarrage rapide</b></a>
 </p>
 
@@ -66,6 +67,24 @@ PhoneBox associe une **application Android** plein écran à un léger **agent d
 ## Démarrage rapide
 
 ### 1. Installer l'agent de bureau
+
+<a id="windows-installer"></a>
+
+#### Installeur Windows
+
+Pour **Windows 10/11 x64**, sans terminal :
+
+1. Ouvrez la [dernière version](https://github.com/ersinkoc/phonebox/releases/latest) et, sous **Assets**, téléchargez `PhoneBox-<version>-win-x64-setup.exe`.
+2. Lancez-le. Aucun droit d'administrateur n'est nécessaire. Laissez **Start PhoneBox now** coché à la fin.
+3. Double-cliquez sur l'icône PhoneBox près de l'horloge pour ouvrir les paramètres (par défaut <http://127.0.0.1:8765>).
+
+> **Windows peut afficher un avertissement :** l'installeur n'est pas encore signé, donc SmartScreen peut vous alerter. Si vous l'avez téléchargé depuis la page des versions de ce dépôt, choisissez **Informations complémentaires → Exécuter quand même** (*More info → Run anyway*). Si Smart App Control le bloque, ce choix n'existe pas : gardez cette protection activée et consultez les [avertissements d'installation](SETUP.md#quick-start).
+
+L'installeur ne contient pas adb, nécessaire pour la connexion **USB** : exécutez `winget install Google.PlatformTools` dans un terminal, ou utilisez le script d'installation ci-dessous, qui propose de l'installer. Le **Wi-Fi** fonctionne sans adb.
+
+L'installeur n'installe pas non plus l'app du téléphone : une fois le téléphone branché en USB, choisissez **Général → Installer l'application** dans les paramètres.
+
+#### Script d'installation
 
 **Windows 10/11 x64** (PowerShell) :
 

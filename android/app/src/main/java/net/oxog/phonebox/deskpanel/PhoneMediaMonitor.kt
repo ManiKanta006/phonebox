@@ -69,7 +69,7 @@ object PhoneMediaMonitor {
     private const val PLAYERS_CACHE_MS = 60_000L
     private const val FALLBACK_LAUNCH_MS = 2_000L
     private const val PLAY_RETURN_WINDOW_MS = 25_000L
-    private const val BROWSE_RETURN_WINDOW_MS = 180_000L
+    private const val BROWSE_RETURN_WINDOW_MS = 90_000L
     private val playerCacheGate = Any()
     @Volatile private var cachedPlayerPkgs: List<String> = emptyList()
     @Volatile private var playersCachedAt = 0L
@@ -84,7 +84,28 @@ object PhoneMediaMonitor {
         val baselineKey: String,
         val expiresAt: Long,
         var sentPlayAfterLaunch: Boolean = false,
+        /** "on_new_track" only: the track before, as last seen (PhoneMediaModel.browseStep). */
+        var before: PhoneMediaModel.WatchedTrack? = null,
     )
+
+    /** [h]'s track as a browse watch keeps it: how it is now, and where. */
+    private fun watched(key: String, h: Held?): PhoneMediaModel.WatchedTrack {
+        val st = h?.state
+        val look = when (st?.state ?: 0) {
+            PhoneMediaModel.STATE_PLAYING -> PhoneMediaModel.Look.PLAYING
+            PhoneMediaModel.STATE_BUFFERING, PhoneMediaModel.STATE_CONNECTING -> PhoneMediaModel.Look.BUFFERING
+            else -> PhoneMediaModel.Look.STOPPED
+        }
+        return PhoneMediaModel.WatchedTrack(
+            key = key,
+            look = look,
+            stoppedOnce = look == PhoneMediaModel.Look.STOPPED,
+            positionMs = st?.position ?: -1,
+            updatedAtMs = st?.lastPositionUpdateTime ?: 0,
+            speed = st?.playbackSpeed ?: 1f,
+            durationMs = PhoneMediaModel.duration(h?.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0),
+        )
+    }
     private var returnWatch: ReturnWatch? = null
 
     /**
@@ -263,7 +284,22 @@ object PhoneMediaMonitor {
             try { h!!.controller.transportControls.play() } catch (_: Exception) {}
         }
         val trackKey = if (h != null) trackKeyOf(watch.pkg, h.metadata) else ""
-        if (PhoneMediaModel.shouldReturnToPanel(watch.mode, watch.baselineKey, playing, trackKey)) {
+        val before = watch.before
+        val returns = if (before == null) PhoneMediaModel.shouldReturnToPanel(watch.mode, watch.baselineKey, playing, trackKey)
+        else if (trackKey == before.key) {
+            // the same track: how it is now, its clock never set back (PhoneMediaModel.seenAgain)
+            watch.before = PhoneMediaModel.seenAgain(before, watched(trackKey, h), SystemClock.elapsedRealtime())
+            false
+        } else when (PhoneMediaModel.browseStep(before, trackKey, playing, SystemClock.elapsedRealtime())) {
+            PhoneMediaModel.BrowseStep.RETURN -> true
+            // the old track ran to its end: the user did not pick this one, it becomes the one before
+            PhoneMediaModel.BrowseStep.FOLLOW -> {
+                watch.before = PhoneMediaModel.followed(before, watched(trackKey, h), SystemClock.elapsedRealtime())
+                false
+            }
+            PhoneMediaModel.BrowseStep.WAIT -> false
+        }
+        if (returns) {
             cancelReturnWatchLocked()
             val task = Runnable {
                 pendingReturn = null
@@ -523,6 +559,8 @@ object PhoneMediaMonitor {
                 baselineKey = baseline,
                 expiresAt = SystemClock.elapsedRealtime() + BROWSE_RETURN_WINDOW_MS,
                 sentPlayAfterLaunch = true,
+                // nothing playing now: whatever starts is the user's pick
+                before = watched(baseline, h),
             )
             launchPackage(ctx, target)
         }

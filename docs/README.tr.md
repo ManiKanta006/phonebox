@@ -36,7 +36,8 @@ Windows, Linux ve macOS. Root, PhoneBox hesabı veya bulut hizmeti gerekmez.</p>
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Canlı demoyu dene</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>İndir</b></a> ·
+  <a href="#windows-installer"><b>Windows için indir</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Tüm indirmeler</b></a> ·
   <a href="#hızlı-başlangıç"><b>Hızlı başlangıç</b></a>
 </p>
 
@@ -73,6 +74,24 @@ Model, zamanlama ve token ayrıntıları için bir yapay zekâ oturumuna dokunun
 **Android 5+ telefon** (Android 6 veya üstü önerilir) ve desteklenen bir bilgisayara ihtiyacınız vardır. USB bağlantısı veri kablosu ve USB hata ayıklama kullanır; Wi-Fi eşleştirme ikisi olmadan da çalışır. Sürüm ajanları .NET içerdiğinden ayrıca runtime kurmanız gerekmez.
 
 ### 1. Masaüstü ajanını kurun
+
+<a id="windows-installer"></a>
+
+#### Windows yükleyicisi
+
+**Windows 10/11 x64** için, terminal kullanmadan:
+
+1. [En son sürümü](https://github.com/ersinkoc/phonebox/releases/latest) açın ve **Assets** altından `PhoneBox-<version>-win-x64-setup.exe` dosyasını indirin.
+2. Dosyayı çalıştırın. Yönetici hakları gerekmez. Sonda **Start PhoneBox now** kutusunu işaretli bırakın.
+3. Ayarları açmak için saatin yanındaki PhoneBox simgesine çift tıklayın (varsayılan adres: <http://127.0.0.1:8765>).
+
+> **Windows bir uyarı gösterebilir:** yükleyici henüz imzalı değildir, bu yüzden SmartScreen uyarabilir. Dosyayı bu deponun sürümler sayfasından indirdiyseniz **Ek bilgi → Yine de çalıştır** (*More info → Run anyway*) seçeneğini kullanın. Smart App Control engellerse bu seçenek yoktur: korumayı açık tutun ve [kurulum uyarılarına](SETUP.md#quick-start) bakın.
+
+Yükleyici, **USB** bağlantısı için gereken adb'yi içermez: bir terminalde `winget install Google.PlatformTools` komutunu çalıştırın veya adb'yi kurmayı öneren aşağıdaki kurulum betiğini kullanın. **Wi-Fi** adb olmadan çalışır.
+
+Yükleyici telefon uygulamasını da yüklemez: telefon USB ile bağlıyken ayarlarda **Genel → Telefon uygulamasını yükle** seçeneğini kullanın.
+
+#### Kurulum betiği
 
 **Windows 10/11 x64** — normal bir PowerShell penceresine yapıştırın:
 

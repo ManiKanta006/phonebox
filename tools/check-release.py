@@ -87,8 +87,15 @@ def check_languages():
             loaded = set(loaded) | set(re.findall(r'locale-[\w-]+\.js', page.read_text(encoding='utf-8')))
         assert set(loaded) == packs, page
 
+    # a pack merged with pbNightMerge needs the pack that defines it before it, also on a page with a few packs only
+    for page in (www / 'index.html', *agent.glob('*.html')):
+        loaded = re.findall(r'<script (?:defer )?src="(?:\.\./panel/)?(locale-[\w-]+\.js)">', page.read_text(encoding='utf-8'))
+        uses = [n for n in loaded if n != 'locale-zz-night.js' and 'pbNightMerge(' in (www / n).read_text(encoding='utf-8')]
+        assert not uses or 'locale-zz-night.js' in loaded[:loaded.index(uses[0])], (page.name, 'load locale-zz-night.js first')
+
     # Machine-translated packs once carried English left-overs and raw bytes (#358): "ясне" + "weather condition",
     # "冰<0xE9><0x9B><0xB9>", "синій" + "color", and empty values where English has text.
+    assert not re.search(r'(\w+)\[lang\] = \{ \.\.\.\(?\1\[lang\]', source), 'i18n.js: add to the dictionary with Object.assign, do not copy it'
     english = {}
     for m in re.finditer(r"^\s*'([\w.\-]+)':\s*'((?:[^'\\]|\\.)*)',?\s*$", source, re.M):
         english.setdefault(m.group(1), m.group(2))
@@ -97,8 +104,11 @@ def check_languages():
     parsed = {}
     for name in sorted(packs):
         text = (www / name).read_text(encoding='utf-8')
-        start = text.index('{', text.index('{', text.index('Object.assign')) + 1)
+        start = text.index('{', text.index('{', text.index('window.PhoneBoxLocaleData = ')) + 1)
         parsed[name] = json.loads(text[start:text.rindex('}') + 1])
+        # one merge for all packs, into the dictionaries as they are (locale-zz-night.js): a pack with its own that copied
+        # them made a slow phone start seconds later
+        assert re.findall(r'^\s*function (\w+)\(', text, re.M) == {'locale-zz-night.js': ['pbNightMerge'], 'locale-workbuddy.js': ['pbWorkBuddyMerge']}.get(name, []), (name, 'use pbNightMerge')
         english.update(parsed[name].get('en', {}).get('strings', {}))  # some English strings live in a pack
     for name, languages in parsed.items():
         for code, pack in languages.items():

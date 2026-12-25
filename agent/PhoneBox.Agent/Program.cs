@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -138,6 +139,11 @@ builder.Services.AddSingleton(sp => new IosUsbBridge(
     sp.GetRequiredService<ILogger<IosUsbBridge>>()));
 builder.Services.AddHostedService(sp => sp.GetRequiredService<IosUsbBridge>());
 builder.Services.AddSingleton<SpotifyControl>();
+MicrosoftTodo.ConfigureProtection(builder.Services);
+builder.Services.AddSingleton(sp => new MicrosoftTodo(configPath + ".todo-read",
+    sp.GetRequiredService<IDataProtectionProvider>().CreateProtector("PhoneBox.MicrosoftTodo.Read"),
+    new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 4 * 1024 * 1024 }, TimeProvider.System));
 builder.Services.AddSingleton<PlexControl>();
 builder.Services.AddSingleton<JellyfinMonitor>();
 builder.Services.AddSingleton<FreeboxMonitor>();
@@ -228,6 +234,7 @@ AddMonitor<TrueNasMonitor>(builder.Services);
 AddMonitor<UnraidMonitor>(builder.Services);
 AddMonitor<WebsiteMonitor>(builder.Services);
 AddMonitor<TrelloMonitor>(builder.Services);
+AddMonitor<GitHubTaskLists>(builder.Services);
 AddMonitor<GiteaMonitor>(builder.Services);
 AddMonitor<MailMonitor>(builder.Services);
 AddMonitor<ComputerTime>(builder.Services);
@@ -1207,6 +1214,19 @@ app.MapGet("/api/websites", (WebsiteMonitor sites, ConfigStore cfg) =>
     var w = cfg.Get().Websites; // one read: the switch and the sites come from the same save
     return Results.Json(new { enabled = w.Enabled, sites = sites.Snapshot(w) });
 });
+// The user code goes only to desktop Settings. Never forward the OAuth responses.
+app.MapPost("/api/todo-account/{action}", (string action, Guid? client, Guid? attempt, HttpRequest req, MicrosoftTodo todo, CancellationToken ct) =>
+{
+    req.HttpContext.Response.Headers.CacheControl = "no-store";
+    return SettingsSecrets.IsSettingsPage(req.HttpContext.Connection.LocalPort == Port, req.Headers)
+        ? todo.Account(action, client, attempt, ct) : Task.FromResult<IResult>(Results.NotFound());
+});
+app.MapGet("/api/todo", (string? widget, HttpRequest req, MicrosoftTodo todo, ConfigStore cfg, CancellationToken ct) =>
+{
+    req.HttpContext.Response.Headers.CacheControl = "no-store";
+    return todo.Panel(() => MicrosoftTodo.View(cfg.Get(), widget), ct);
+});
+
 // Task board: the cached Trello cards only (a phone request never calls Trello). The key and token stay on the computer.
 app.MapGet("/api/trello", (TrelloMonitor trello, ConfigStore cfg, HttpResponse res) =>
 {
@@ -1214,6 +1234,15 @@ app.MapGet("/api/trello", (TrelloMonitor trello, ConfigStore cfg, HttpResponse r
     var current = cfg.Get();
     return Results.Json(new { enabled = current.Trello.Enabled, canOpen = TrelloMonitor.OpenAllowed(current), snapshot = trello.Snapshot() });
 });
+// Task board with GitHub as its source: the last task lists read for the widget that asks (a phone request never asks GitHub)
+app.MapGet("/api/task-lists", (string? widget, HttpRequest req, GitHubTaskLists tasks, HttpResponse res) =>
+{
+    res.Headers.CacheControl = "no-store";
+    return Results.Json(tasks.Board(req.Headers["X-PhoneBox-Device"].ToString(), widget));
+});
+// Ticks or unticks one of those tasks on GitHub (only with the asking widget's own option on), by the ids in the answer above
+app.MapPost("/api/task-lists/tick", async (string? widget, string? list, string? task, bool done, HttpRequest req, GitHubTaskLists tasks) =>
+    Results.Json(await tasks.SetDone(req.Headers["X-PhoneBox-Device"].ToString(), widget, list, task, done)));
 // Gitea: the cached pull requests only (a phone request never calls Gitea). The address and the token stay on the computer.
 app.MapGet("/api/gitea", (GiteaMonitor gitea, ConfigStore cfg, HttpResponse res) =>
 {
@@ -1854,6 +1883,9 @@ app.MapGet("/api/work/history", (string? window, long? beforeMs, string? beforeI
 // "Show the conversation on the phone" setting is on; only a session the monitor currently sees.
 app.MapGet("/api/work/conversation", async (HttpContext ctx, string id, ConfigStore cfg, SessionMonitor sessions, CancellationToken ct) =>
 {
+    // DSH keeps the chat in the session log the monitor already found, so it needs no home lookup.
+    if (id.StartsWith("dsh:", StringComparison.Ordinal))
+        return Results.Json(DshTranscript.ForEndpoint(cfg, sessions, id));
     // a Kiro session: its own log and its own switch (Settings › Kiro › "Show the conversation on the phone")
     if (id.StartsWith("kiro:", StringComparison.Ordinal))
         return Results.Json(KiroTranscript.ForPhone(cfg.Get().Kiro.ShareConversation, sessions.Snapshot(), id, sessions.KiroSessionDir));
@@ -2005,7 +2037,13 @@ app.MapPost(WorkBuddyHook.ElicitationEndpoint, async (HttpRequest req, ConfigSto
 // The phone-safe facts (installed flag, approval switch) reach the phone inside the "work"
 // feed instead: this read would need the settings path in it (the local page names the file),
 // and that path carries the user's home folder — it never goes out, so the endpoint stays local.
-app.MapGet("/api/workbuddy/hook", () => Results.Json(new { installed = WorkBuddyHook.Installed(), path = WorkBuddyHook.SettingsPath }));
+app.MapGet("/api/workbuddy/hook", () => Results.Json(new
+{
+    installed = WorkBuddyHook.Installed(),
+    path = WorkBuddyHook.SettingsPath,
+    // both editions' files, like Claude's paths: the page names where Install would write
+    paths = WorkBuddyHook.SettingsPaths.Select(p => new { label = p == WorkBuddyHook.SettingsPath ? null : "Global", path = p, exists = File.Exists(p), installed = ClaudeHook.Installed(p, WorkBuddyHook.Endpoint) }),
+}));
 app.MapPost("/api/workbuddy/hook", (ConfigStore cfg) => WorkBuddyHook.Configure(true, Port, cfg.Get().WorkBuddy.TimeoutSec) is { } err ? Results.BadRequest(new { error = err }) : Results.Ok());
 app.MapDelete("/api/workbuddy/hook", (ConfigStore cfg) => WorkBuddyHook.Configure(false, Port, cfg.Get().WorkBuddy.TimeoutSec) is { } err ? Results.BadRequest(new { error = err }) : Results.Ok());
 // What WorkBuddy's Allow always remembered, for the settings page's list, and Forget / Forget all. Settings page only:

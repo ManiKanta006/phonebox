@@ -8,6 +8,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.approvals.dshSessions": "Zobrazovat relace DSH v widgetu relací AI",
       "s.approvals.dshTitles": "Zobrazovat názvy relací DSH na telefonu (DSH je vytváří z vašeho prvního zadání)",
       "s.approvals.dshHome": "Domovská složka DSH (prázdné = DSH_HOME, jinak ~/.dsh)",
+      "s.approvals.dshConversation": "Zobrazovat konverzaci na telefonu (protokol relace obsahuje vaše zadání a odpovědi)",
       "s.ap.widgetSettingsTab": "Nastavení",
       "s.ap.widgetAppearanceTab": "Vzhled",
       "s.ap.useGlobalFill": "Použít globální výplň widgetů",

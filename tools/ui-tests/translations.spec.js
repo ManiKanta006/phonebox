@@ -511,7 +511,7 @@ test('tools/merge-translations.js writes an export where each text is written, a
   expect(after.get('locale-zz-merge-test.js')).toContain('"Merge test name": "Birleştirme adı"');
   // the packs are still the JSON check-release.py reads
   for (const name of after.keys()) if (name.startsWith('locale-')) {
-    const text = after.get(name), start = text.indexOf('{', text.indexOf('{', text.indexOf('Object.assign')) + 1);
+    const text = after.get(name), start = text.indexOf('{', text.indexOf('{', text.indexOf('window.PhoneBoxLocaleData = ')) + 1);
     expect(() => JSON.parse(text.slice(start, text.lastIndexOf('}') + 1)), name).not.toThrow();
   }
 

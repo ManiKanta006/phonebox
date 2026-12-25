@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace PhoneBox.Agent;
 
@@ -61,7 +62,7 @@ public sealed record FrontApp(string Process, string Title);
 /// <see cref="KeepDays"/> days. Never a window title, an address, a document or a path, and none of it is logged.
 /// Windows only for now: elsewhere the widget says so.
 /// </summary>
-public sealed class ComputerTime : BackgroundService
+public sealed partial class ComputerTime : BackgroundService
 {
     internal const string WidgetType = "computer-time";
     internal const int KeepDays = 30, WeekDays = 7, MaxApps = 12, DefaultApps = 5;
@@ -298,6 +299,22 @@ public sealed class ComputerTime : BackgroundService
         }
     }
 
+    // ---------------------------------------------------------------- Java programs
+
+    /// <summary>
+    /// The name of a program that runs inside Java, or null when it isn't known: the window belongs to Java itself, whose
+    /// file only says "OpenJDK Platform binary". The command line is looked at for this and not kept.
+    /// </summary>
+    internal static string? JavaApp(string process, Func<string?> commandLine) =>
+        process.ToLowerInvariant() is "java" or "javaw" && commandLine() is { } line && Minecraft().IsMatch(line) ? "Minecraft" : null;
+
+    // The game's own classes, options and library folder, those of the mod loaders (also when a mod is run from its source),
+    // and the launchers that hand the game its options another way. Not the bare word: any folder can be called that.
+    [GeneratedRegex(@"\bnet\.minecraft\.|\bnet\.fabricmc\.|\borg\.quiltmc\.loader\.|\bcpw\.mods\.|\bnet\.minecraftforge\.|\bnet\.neoforged\."
+        + @"|\borg\.(prismlauncher|multimc)\.|[\\/]com[\\/]mojang[\\/]minecraft[\\/]|\s-Dminecraft\.|\s--assetIndex\s",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Minecraft();
+
     // ---------------------------------------------------------------- Windows
 
 #if WINDOWS
@@ -311,7 +328,8 @@ public sealed class ComputerTime : BackgroundService
         // choosing a file, which is no app to the person using it
         if (FrontWindow.CurrentApp() is not { } front || front.Process.ToLowerInvariant() is "lockapp" or "pickerhost") return null;
         if (_named is { } n && n.Pid == front.Pid && n.App.Process == front.Process) return n.App;
-        var app = new FrontApp(front.Process, ProcessMonitor.Title((int)front.Pid, front.Process));
+        var app = new FrontApp(front.Process, JavaApp(front.Process, () => ProcessMonitor.CommandLine((int)front.Pid))
+            ?? ProcessMonitor.Title((int)front.Pid, front.Process));
         _named = (front.Pid, app);
         return app;
     }

@@ -103,6 +103,8 @@ internal class ScreenVideoPlayer(
             }
         } catch (_: Exception) {
             // the stream closed, the agent stopped it, or this phone's decoder gave up: the panel falls back
+        } catch (_: OutOfMemoryError) {
+            // a frame this phone has no room for: the view ends, the app goes on
         } finally {
             stopped = true
             drain?.interrupt()
@@ -133,8 +135,9 @@ internal class ScreenVideoPlayer(
             catch (_: Exception) { codec.reset(); codec.configure(format(false), surface, null, 0) }
             codec.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT)
             codec.start()
-        } catch (e: Exception) {
-            codec.release() // nobody else has it yet
+        } catch (e: Throwable) {
+            // nobody else has it yet; an OutOfMemoryError too, which run() now survives, must not leave it allocated
+            try { codec.release() } catch (_: Exception) {}
             throw e
         }
         return codec
@@ -200,6 +203,9 @@ internal class ScreenVideoPlayer(
         } catch (_: Exception) {
             stopped = true
             try { input?.close() } catch (_: Exception) {}
+        } catch (_: OutOfMemoryError) {
+            stopped = true
+            try { input?.close() } catch (_: Exception) {}
         }
     }
 
@@ -232,6 +238,9 @@ internal class Flv(private val stream: DataInputStream) {
             val low = stream.readUnsignedByte() shl 16 or stream.readUnsignedShort()
             val time = stream.readUnsignedByte().toLong() shl 24 or low.toLong()
             stream.skipFully(3) // stream id
+            // a frame of the screen is far smaller: a length past this is a broken stream, and allocating it on a phone
+            // short of memory would end the whole app (the panel, the clipboard and the notifications with it)
+            if (size > MAX_TAG_BYTES) throw IOException("FLV tag of $size bytes")
             val body = ByteArray(size)
             stream.readFully(body)
             stream.skipFully(4) // size of this tag
@@ -271,8 +280,10 @@ internal class Flv(private val stream: DataInputStream) {
 
     private fun DataInputStream.skipFully(n: Int) = readFully(ByteArray(n))
 
-    private companion object {
+    internal companion object {
         const val SIGNATURE = 0x464c56 // "FLV"
+        /** The largest tag read; a frame of the screen at the agent's bit rates is far smaller. */
+        const val MAX_TAG_BYTES = 4 * 1024 * 1024
         const val SCRIPT = 18
         const val VIDEO = 9
         const val AVC = 7

@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>{0} jest podłączony przez USB i czeka, aż mu zaufasz. Kliknij, aby otworzyć ustawienia.</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>PhoneBox nie mógł otworzyć panelu na telefonie. Sprawdź, czy telefon jest nadal podłączony, i spróbuj ponownie.</value>
+    </data>
 </root>

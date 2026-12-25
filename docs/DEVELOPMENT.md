@@ -85,6 +85,19 @@ Run the Windows agent from the repository root:
 dotnet run --project agent/PhoneBox.Agent -f net10.0-windows10.0.19041.0
 ```
 
+Or run it in the background, without keeping a terminal open:
+
+```powershell
+.\scripts\dev-agent.ps1         # start it (builds it the first time)
+.\scripts\dev-agent.ps1 build   # after a code change: stop, build, start
+.\scripts\dev-agent.ps1 restart
+.\scripts\dev-agent.ps1 stop
+```
+
+It stops only the agent built in this checkout, never an installed one. Arguments after the action go to the agent; see
+[Isolated agent runs](#isolated-agent-runs) for running it beside an installed PhoneBox. The script doesn't remember them:
+give them again with `restart` and `build`.
+
 
 On macOS or Linux, `./scripts/build.sh` turns a checkout into ready-to-run files in `dist/`: a `.dmg` (PhoneBox.app) on a Mac,
 a `.tar.gz` holding one executable on Linux. Pass a target (`osx-arm64`, `osx-x64`, `linux-x64`, `linux-arm64`) or `all`.

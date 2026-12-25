@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>{0} USB से लगा है और आपके भरोसे का इंतज़ार कर रहा है। सेटिंग खोलने के लिए क्लिक करें।</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>PhoneBox फ़ोन पर पैनल नहीं खोल सका। जाँचें कि फ़ोन अब भी जुड़ा है, फिर दोबारा कोशिश करें।</value>
+    </data>
 </root>

@@ -118,6 +118,12 @@ public sealed partial class CameraFeeds : IDisposable
     internal const long StallMs = 20_000;     // no frame for this long: ffmpeg is restarted
     internal const long FreshMs = 5_000;      // an older frame isn't shown as live
     internal const long MaxBackoffMs = 60_000;
+    /// <summary>
+    /// How long a camera must run with pictures before its next failure starts the pause over at 2 s. A first picture is not
+    /// enough: a camera that sends one and drops the link (a full session table, a stream it can't keep) was restarted every
+    /// 2 s, for as long as it was on screen.
+    /// </summary>
+    internal const long HealthyMs = 30_000;
 
     /// <summary>Starts ffmpeg for a camera; frames go to the callback. Replaceable so the tests never start a process.</summary>
     internal delegate ICameraRun Launcher(string ffmpeg, CameraSource source, DisplayRect? area, Action<byte[]> onFrame);
@@ -404,7 +410,11 @@ public sealed partial class CameraFeeds : IDisposable
                 {
                     var ended = run.HasEnded;
                     var stalled = now - (feed.GotFrame ? feed.FrameAt : feed.StartedAt) > StallMs;
-                    if (!ended && !stalled) continue;
+                    if (!ended && !stalled)
+                    {
+                        if (feed.GotFrame && now - feed.StartedAt >= HealthyMs) feed.Backoff = 0; // it runs: the next failure is a new one
+                        continue;
+                    }
                     // ffmpeg can wait on an unreachable camera for a long time without a word (and a timeout option
                     // isn't usable: its meaning changed between ffmpeg versions), so silence before any picture counts
                     // as unreachable
@@ -440,7 +450,7 @@ public sealed partial class CameraFeeds : IDisposable
                 lock (_gate)
                 {
                     if (f.Generation != generation || f.Run is null) return; // from an ffmpeg that was stopped since
-                    f.Frame = jpeg; f.FrameAt = _now(); f.FrameSeq++; f.GotFrame = true; f.State = "live"; f.Backoff = 0;
+                    f.Frame = jpeg; f.FrameAt = _now(); f.FrameSeq++; f.GotFrame = true; f.State = "live";
                 }
             });
             _log.LogInformation("camera {Name}: started", feed.Source.Name);

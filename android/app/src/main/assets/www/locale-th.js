@@ -8,6 +8,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.approvals.dshSessions": "แสดงเซสชัน DSH ในวิดเจ็ตเซสชัน AI",
       "s.approvals.dshTitles": "แสดงชื่อเซสชัน DSH บนโทรศัพท์ (DSH สร้างจากคำสั่งแรกของคุณ)",
       "s.approvals.dshHome": "โฟลเดอร์หลักของ DSH (ว่าง = DSH_HOME มิฉะนั้น ~/.dsh)",
+      "s.approvals.dshConversation": "แสดงบทสนทนาบนโทรศัพท์ (บันทึกเซสชันเก็บคำสั่งและคำตอบของคุณ)",
       "s.ap.widgetSettingsTab": "การตั้งค่า",
       "s.ap.widgetAppearanceTab": "รูปลักษณ์",
       "s.ap.useGlobalFill": "ใช้การเติมวิดเจ็ตทั่วทั้งระบบ",

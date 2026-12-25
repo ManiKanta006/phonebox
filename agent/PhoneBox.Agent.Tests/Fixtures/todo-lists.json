@@ -1,0 +1,5 @@
+{
+  "value": [
+    {"id": "list=", "displayName": "Inbox", "isOwner": true, "isShared": false, "wellknownListName": "defaultList", "@odata.etag": "example"}
+  ]
+}

@@ -1,6 +1,34 @@
 import { $, API, LOCALE, PANEL_HEADERS, PREVIEW, cfg, h, ringSvg, safeFetch, sizeCanvas, store } from '../main.js';
 
 // ---------------------------------------------------------------- more widgets: helpers
+/**
+ * A song's title, whole where it can be (#643): one that is cut at its usual size gets smaller until it fits the room that
+ * size takes, with more lines if there may be several, and never under 11 px, where it ends in an ellipsis. A title that
+ * fits stays as the style sheet has it. Returns a function that shows a text; the title is fitted again when its card
+ * changes size or another font changes its own, until its stop() is called with the widget's destroy().
+ */
+export function wholeTitle(el, card) {
+  const cut = () => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+  const fit = () => {
+    el.style.fontSize = el.style.webkitLineClamp = '';
+    if (!el.clientWidth || !cut()) return;
+    const css = getComputedStyle(el), usual = parseFloat(css.fontSize), lines = parseInt(css.webkitLineClamp, 10) || 1;
+    const ratio = (parseFloat(css.lineHeight) || usual * 1.2) / usual, room = lines * usual * ratio;
+    for (let size = Math.ceil(usual) - 1; size >= 11; size--) {
+      el.style.fontSize = size + 'px';
+      if (lines > 1) el.style.webkitLineClamp = String(Math.max(lines, Math.floor(room / (size * ratio) + 0.05)));
+      if (!cut()) return;
+    }
+  };
+  const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+  watch?.observe(card);
+  watch?.observe(el);
+  window.addEventListener('phonebox-fontstyle', fit);
+  const show = (text) => { if (el.textContent !== text) { el.textContent = text; fit(); } };
+  show.stop = () => { watch?.disconnect(); window.removeEventListener('phonebox-fontstyle', fit); };
+  return show;
+}
+
 /** The widget's "Hide when ..." option (autoHide) (off by default): a widget with nothing to show hides itself, the way the Discord
  *  bar does, and the page gives its cells to a neighbour (reflowPage; the widget's "Give its space to" picks which one).
  *  The settings preview keeps it in place so the layout can still be arranged. Returns a function: call it with

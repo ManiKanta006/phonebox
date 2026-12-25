@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>{0} dicolokkan lewat USB dan menunggu Anda memercayainya. Klik untuk membuka Pengaturan.</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>PhoneBox tidak dapat membuka panel di ponsel. Periksa apakah ponsel masih terhubung, lalu coba lagi.</value>
+    </data>
 </root>

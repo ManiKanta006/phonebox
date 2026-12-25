@@ -945,7 +945,7 @@ class AgentLink(private val context: Context, private val onConnectedRouteChange
 
     fun close() {
         synchronized(pcsLock) { closed = true }
-        trackpadSocket.close()
+        trackpadSocket.shutdown()
         background.shutdownNow()
     }
 
@@ -1245,41 +1245,110 @@ internal class SearchBackOff {
     }
 }
 
+/**
+ * The trackpad socket's state, apart from its writing: [close] takes only a lock that is never held during I/O, so it
+ * never waits for a write stuck on a stalled network (called from onPause on the main thread, that would be an ANR),
+ * and the socket itself - a TLS close sends close_notify - is closed by [closeOff], off the caller's thread. A close
+ * is what frees a stuck writer: its write then fails.
+ */
+internal class TrackpadConnection(
+    private val closeOff: (java.io.Closeable) -> Unit = { c ->
+        Thread({ try { c.close() } catch (_: Exception) {} }, "trackpad-close").start()
+    },
+) {
+    private val state = Any()   // socket, out and generation; never held during I/O
+    private val writing = Any() // one frame at a time
+    private var socket: java.net.Socket? = null
+    private var out: java.io.OutputStream? = null
+    /**
+     * Bumped by every [close] that isn't the reader's own: a connect still under way then finds it changed and closes
+     * the socket it made instead of keeping it, with its reader thread, for nobody (a pause, the link's close).
+     */
+    private var generation = 0
+    /** Set by [shutdown], with the link's close: nothing is installed after it. */
+    @Volatile var shut = false
+        private set
+    /** Set while the panel is paused: a late touch (a tap's timer) opens nothing; the HTTP way still carries it. */
+    @Volatile var paused = false
+        private set
+
+    fun pause() {
+        paused = true
+        close()
+    }
+
+    fun resume() {
+        paused = false
+    }
+
+    fun generation(): Int = synchronized(state) { generation }
+
+    /** Keeps [s] if no close came since [gen] and [stillWanted]; otherwise closes it and says no. */
+    fun install(s: java.net.Socket, o: java.io.OutputStream, gen: Int, stillWanted: () -> Boolean): Boolean {
+        val kept = synchronized(state) {
+            if (shut || paused || gen != generation || !stillWanted()) false
+            else { socket = s; out = o; true }
+        }
+        if (!kept) closeOff(s)
+        return kept
+    }
+
+    /** Writes one frame; false when there is no open socket or the write failed (the socket is then closed). */
+    fun write(frame: ByteArray): Boolean {
+        val (s, o) = synchronized(state) { socket to out }
+        if (s == null || o == null || s.isClosed) return false
+        return try {
+            synchronized(writing) {
+                o.write(frame)
+                o.flush()
+            }
+            true
+        } catch (_: Exception) {
+            close(s)
+            false
+        }
+    }
+
+    /** Lets the socket go at once, without waiting for a writer; [target]: only if it is still that socket. */
+    fun close(target: java.net.Socket? = null) {
+        val s = synchronized(state) {
+            if (target == null) generation++ // a connect under way must not install its socket after this
+            val s = socket
+            if (target != null && s !== target) return
+            socket = null
+            out = null
+            s
+        }
+        s?.let(closeOff)
+    }
+
+    fun shutdown() {
+        shut = true
+        close()
+    }
+}
+
 class TrackpadSocket(private val link: AgentLink) {
-    @Volatile private var socket: java.net.Socket? = null
-    @Volatile private var out: java.io.OutputStream? = null
     @Volatile private var connecting = false
-    private val lock = Any()
     private val random = java.util.Random()
+    private val connection = TrackpadConnection()
 
     fun send(type: String, dx: Float, dy: Float, delta: Float): Boolean {
-        synchronized(lock) {
-            val s = socket
-            val o = out
-            if (s != null && o != null && !s.isClosed) {
-                try {
-                    val json = """{"type":"$type","dx":$dx,"dy":$dy,"delta":$delta}"""
-                    val payload = json.toByteArray(Charsets.UTF_8)
-                    if (payload.size > 125) return false
-                    val mask = ByteArray(4).also { random.nextBytes(it) }
-                    val frame = ByteArray(6 + payload.size)
-                    frame[0] = 0x81.toByte()
-                    frame[1] = (0x80 or payload.size).toByte()
-                    frame[2] = mask[0]
-                    frame[3] = mask[1]
-                    frame[4] = mask[2]
-                    frame[5] = mask[3]
-                    for (i in payload.indices) {
-                        frame[6 + i] = (payload[i].toInt() xor mask[i % 4].toInt()).toByte()
-                    }
-                    o.write(frame)
-                    o.flush()
-                    return true
-                } catch (_: Exception) {
-                    close()
-                }
-            }
+        val json = """{"type":"$type","dx":$dx,"dy":$dy,"delta":$delta}"""
+        val payload = json.toByteArray(Charsets.UTF_8)
+        if (payload.size > 125) return false
+        val mask = ByteArray(4).also { random.nextBytes(it) }
+        val frame = ByteArray(6 + payload.size)
+        frame[0] = 0x81.toByte()
+        frame[1] = (0x80 or payload.size).toByte()
+        frame[2] = mask[0]
+        frame[3] = mask[1]
+        frame[4] = mask[2]
+        frame[5] = mask[3]
+        for (i in payload.indices) {
+            frame[6 + i] = (payload[i].toInt() xor mask[i % 4].toInt()).toByte()
         }
+        if (connection.write(frame)) return true
         ensureConnected()
         return false
     }
@@ -1287,15 +1356,16 @@ class TrackpadSocket(private val link: AgentLink) {
     @Volatile private var lastAttempt = 0L
 
     fun ensureConnected() {
-        if (connecting || link.route == AgentLink.Route.USB) return
+        if (connection.shut || connection.paused || connecting || link.route == AgentLink.Route.USB) return
         val now = System.currentTimeMillis()
         if (now - lastAttempt < 3000L) return
         val pc = link.activePc() ?: return
         connecting = true
         lastAttempt = now
+        val gen = connection.generation()
         Thread({
             try {
-                connect(pc)
+                connect(pc, gen)
             } finally {
                 connecting = false
             }
@@ -1331,7 +1401,7 @@ class TrackpadSocket(private val link: AgentLink) {
         return sb.toString()
     }
 
-    private fun connect(pc: AgentLink.Pc) {
+    private fun connect(pc: AgentLink.Pc, gen: Int) {
         val hosts = link.addresses(pc)
         val port = pc.port
         val token = pc.token
@@ -1379,14 +1449,7 @@ class TrackpadSocket(private val link: AgentLink) {
                 if (!hasAccept) throw java.io.IOException("Sec-WebSocket-Accept mismatch")
                 s.soTimeout = 0
 
-                synchronized(lock) {
-                    if (link.activePc()?.id != pin) {
-                        try { s.close() } catch (_: Exception) {}
-                        return
-                    }
-                    socket = s
-                    out = s.outputStream
-                }
+                if (!connection.install(s, s.outputStream, gen) { link.activePc()?.id == pin }) return
                 Thread({
                     try {
                         val input = s.inputStream
@@ -1402,12 +1465,14 @@ class TrackpadSocket(private val link: AgentLink) {
         }
     }
 
-    fun close(target: java.net.Socket? = null) {
-        val s = socket
-        if (target == null || s === target) {
-            socket = null
-            out = null
-            try { s?.close() } catch (_: Exception) {}
-        }
-    }
+    /** Lets the socket go at once, off the caller's thread (onPause, the reader's own end). */
+    fun close(target: java.net.Socket? = null) = connection.close(target)
+
+    /** The panel went to the background: the socket goes, and none is opened until [resume]. */
+    fun pause() = connection.pause()
+
+    fun resume() = connection.resume()
+
+    /** The link is closing for good: the socket goes, and no connect starts or is kept from now on. */
+    fun shutdown() = connection.shutdown()
 }

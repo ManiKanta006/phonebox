@@ -52,6 +52,11 @@ The title DSH draws is your first prompt, so it travels only while **Show DSH se
 with it off the row is named after the project and the first four characters of the session id. Nothing is read at all
 while the session switch is off.
 
+Opening a session shows its recent messages and steps, the same panel Claude Code's sessions have, behind a third
+**off-by-default** switch: **Show the conversation on the phone**. A step shows the tool name and, where the tool call
+has one, a file name, the program a command starts with or a web host — never the command line, the arguments or the
+tool output.
+
 ## Requirements
 
 - DSH with the `approval` service (any current release).

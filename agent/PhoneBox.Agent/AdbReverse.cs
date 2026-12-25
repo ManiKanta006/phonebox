@@ -27,6 +27,25 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
     /// </summary>
     private readonly Dictionary<string, long> _awakeRefused = [];
     internal const long AwakeRetryMs = 10 * 60_000;
+    /// <summary>
+    /// Other steps a phone refused ("serial:step" -> Clock time): setting the reverse rule (tried again after
+    /// <see cref="ReverseRetryMs"/>) and putting stay_on_while_plugged_in back (after <see cref="AwakeRetryMs"/>, the same
+    /// ROMs refuse it). Without it each round, every few seconds, started adb for the same refusal again. Forgotten when the
+    /// phone leaves, so a phone plugged in again is asked at once.
+    /// </summary>
+    private readonly Dictionary<string, long> _stepRefused = [];
+    internal const long ReverseRetryMs = 60_000;
+
+    private bool StepRefused(string device, string step, long retryMs) =>
+        _stepRefused.TryGetValue($"{device}:{step}", out var at) && Clock() - at < retryMs;
+
+    /// <returns>Whether it is the first refusal of this step since the phone came (said once; the retries stay quiet).</returns>
+    private bool NoteStepRefused(string device, string step)
+    {
+        var first = !_stepRefused.ContainsKey($"{device}:{step}");
+        _stepRefused[$"{device}:{step}"] = Clock();
+        return first;
+    }
     /// <summary>Phones this agent process has already woken since it started (see LightPanel).</summary>
     private readonly HashSet<string> _seen = [];
     private volatile string[] _missingApp = [];
@@ -1221,6 +1240,7 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
         if (OriginalKey(d) is not { } key || !Originals.TryGetValue(key, out var v)) return true;
         _awakeSet.RemoveWhere(
             k => k.StartsWith(d + ":", StringComparison.Ordinal));
+        if (StepRefused(d, "restore", AwakeRetryMs)) return true; // refused a moment ago: the entry stays, asked again later
         try
         {
             string[] restore = v == "null"
@@ -1228,8 +1248,16 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
                 : ["-s", d, "shell", "settings", "put", "global", "stay_on_while_plugged_in", v];
             await Adb(adb, restore, ct);
         }
-        catch (IOException) { return true; }   // keep the entry, try next round
+        catch (IOException ex)
+        {
+            // keep the entry and try again later, not every round
+            if (NoteStepRefused(d, "restore"))
+                log.LogWarning("{Device}: the phone refused to put stay_on_while_plugged_in back ({Msg}); trying again every {Min} min",
+                    d, ex.Message, AwakeRetryMs / 60_000);
+            return true;
+        }
         catch (TimeoutException) { return false; }
+        _stepRefused.Remove($"{d}:restore");
         Originals.Remove(key);
         SaveOriginals();
         log.LogInformation("{Device}: stay_on_while_plugged_in restored", d);
@@ -1270,6 +1298,8 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
         var devices = DevicesOf(entries);
         if (_restarted) { _restarted = false; log.LogInformation("adb server answers again after the restart"); }
         _all = devices;
+        foreach (var key in _stepRefused.Keys.Where(k => !devices.Any(d => k.StartsWith(d + ":", StringComparison.Ordinal))).ToList())
+            _stepRefused.Remove(key);
         Names.Retain(devices); // a serial that left takes its name with it, whether or not a settings page is open
         usb?.Attached(devices); // before Retain below drops an unchosen Wireless-debugging phone's key
         _unauthorized = entries.Where(e => e.State == "unauthorized").Select(e => e.Serial).ToArray();
@@ -1339,6 +1369,8 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
         Dictionary<string, string>? transports = null; // read at most once a round, only for Android 5 and 6
         foreach (var d in devices)
         {
+            // adb refused its reverse rule a moment ago: sits out until the back-off ends, without the reads that lead there
+            if (StepRefused(d, "reverse", ReverseRetryMs)) { unreachable.Add(d); continue; }
             // adbd on Android 5 and 6 (API 21-23) answers "reverse --list" with "protocol fault", and adb then drops and
             // re-attaches the phone (the phone's own USB dialog covers the panel); later calls list nothing although the
             // rule is there. Those phones are never asked: the agent remembers the rule it set on them instead.
@@ -1412,7 +1444,17 @@ public sealed partial class AdbReverse(ConfigStore cfg, ILogger<AdbReverse> log,
             // noted before it is sent: a stop that cancels it may come after the adb server applied it
             _pending.Add(d);
             try { await Adb(adb, ["-s", d, "reverse", Rule, TargetRule], ct); }
-            catch (IOException) { _pending.Remove(d); throw; } // adb refused it: no rule was set
+            catch (IOException ex)
+            {
+                // adb refused it: no rule was set. The phones after it are still set up, and this one is asked again
+                // after the back-off.
+                _pending.Remove(d);
+                if (NoteStepRefused(d, "reverse"))
+                    log.LogWarning("{Device}: adb refused the reverse rule ({Msg}); trying again every minute", d, ex.Message);
+                unreachable.Add(d);
+                continue;
+            }
+            _stepRefused.Remove($"{d}:reverse");
             _pending.Remove(d);
             _reverseSet.Add(d);
             _setHere[d] = sdk;

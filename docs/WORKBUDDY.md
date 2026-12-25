@@ -18,6 +18,15 @@ task's token and credit totals in its details (today, this month, models used)**
 details panel; it needs **Show WorkBuddy sessions** on too, since the card lives there. The PRIVACY row for WorkBuddy in
 [PRIVACY.md](../PRIVACY.md) lists what the agent reads and what it does not.
 
+A **today card** above the session list shows, for the computer's local day, how many tasks reached *completed*, how
+many files turns changed, and the added and removed line totals — four figures and a live count of working
+WorkBuddy chats. It needs **both** *Show WorkBuddy sessions* and *Show today's totals* on, and reads the same two
+folders as the per-chat answers (`~/.workbuddy/tasks` and `~/.workbuddy/changes-index`, plus the international
+edition's folders under `~/.workbuddy-ai`). A file last written before midnight is skipped with one stat, a file
+over 4 MB is skipped unread, and one pass reads at most 300 files — past that the counts carry a "+" and the next
+pass finishes the walk over the files not yet parsed. Only the five numbers reach the
+phone: no task subject, no file path or name, and no folder is ever carried.
+
 ## What it sends, and when
 
 A chat is found in one of two ways, and the same chat is never counted twice. The status files WorkBuddy's CLI writes
@@ -98,7 +107,9 @@ runs.
 
 Permission prompts are a separate, opt-in feature: with **Ask on the phone** and **Allow WorkBuddy approvals on the
 phone** on, the phone can allow or deny them, and the installer adds a `PermissionRequest` hook to
-`~/.workbuddy/settings.json`. See [AI agent permission prompts](GUIDE.md#ai-agent-permission-prompts).
+each edition's settings file — the 中国版's `~/.workbuddy/settings.json`, and the 国际版's
+`~/.workbuddy-ai/settings.json` when that edition's folder is there. See
+[AI agent permission prompts](GUIDE.md#ai-agent-permission-prompts).
 
 **Always allow** is a further opt-in on top of those (Settings › General › WorkBuddy › *Offer Always allow on the
 phone for requests that only read files on this computer*, off by default). With it on, the card of a request that
@@ -115,7 +126,9 @@ file. Turning the switch off stops applying the list and remembering anything ne
 While you are away, a chat may put up a form or a question (WorkBuddy's Elicitation) that just hangs the chat
 until someone answers it. PhoneBox can show such a form on the phone: turn on **Answer WorkBuddy's forms on the
 phone** (Settings › General › WorkBuddy, next to **Ask on the phone**; both switches must be on) and add the hook
-to `~/.workbuddy/settings.json` by hand — a `command` hook under the event name `"Elicitation"` that posts to
+by hand to the edition's settings file the chat runs in — the 中国版's `~/.workbuddy/settings.json`, or the
+国际版's `~/.workbuddy-ai/settings.json` for a Global-edition chat — as a `command` hook under the event name
+`"Elicitation"` that posts to
 `http://127.0.0.1:<agent port>/api/hooks/workbuddy/elicitation`. The hook is not installed for you: the shape of an
 Elicitation entry in the settings file has no documented sample, so PhoneBox does not write one. For the same
 reason it does not move that hook when the local port changes (Settings › System › Local port): change the port in

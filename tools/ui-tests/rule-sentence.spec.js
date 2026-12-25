@@ -148,7 +148,7 @@ test('every language has all the sentence strings and the new labels', async ({ 
   await page.goto('/settings/');
   const result = await page.evaluate(async () => {
     const text = await (await fetch('/panel/locale-zz-rule-sentence.js')).text();
-    const data = JSON.parse(text.slice(text.indexOf('{', text.indexOf('{', text.indexOf('Object.assign')) + 1), text.lastIndexOf('}') + 1));
+    const data = JSON.parse(text.slice(text.indexOf('{', text.indexOf('{', text.indexOf('window.PhoneBoxLocaleData = ')) + 1), text.lastIndexOf('}') + 1));
     const keys = Object.keys(data.en.strings);
     const out = [];
     for (const [code, pack] of Object.entries(data)) {

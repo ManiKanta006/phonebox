@@ -8,6 +8,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.approvals.dshSessions": "نمایش نشست‌های DSH در ویجت نشست‌های هوش مصنوعی",
       "s.approvals.dshTitles": "نمایش عنوان نشست‌های DSH روی گوشی (DSH آن‌ها را از نخستین درخواست شما می‌سازد)",
       "s.approvals.dshHome": "پوشه خانگی DSH (خالی = DSH_HOME، وگرنه ~/.dsh)",
+      "s.approvals.dshConversation": "نمایش گفت‌وگو روی گوشی (گزارش نشست درخواست‌ها و پاسخ‌های شما را دارد)",
       "s.zcode.sessions": "نمایش نشست‌های zcode",
       "s.zcode.shareSessionTitles": "نمایش عنوان نشست‌های zcode روی گوشی (zcode برای هر نشست عنوان می‌نویسد)",
       "s.minimaxCode.sessions": "نمایش نشست‌های MiniMax Code",

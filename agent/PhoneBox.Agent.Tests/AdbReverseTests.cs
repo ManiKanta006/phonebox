@@ -25,7 +25,8 @@ public sealed class AdbReverseTests : IDisposable
     /// refuses it (an error line, exit code 1).</summary>
     private string FakeAdb(string[] devices, string reverseList, string? homeRefused, bool installed = true,
         string? reverseRefused = null, string? usbKey = null, string? appVersion = null, bool ownsProvider = true, int? sdk = null,
-        string? transportId = null, string? reverseSet = null, string stayOn = "3")
+        string? transportId = null, string? reverseSet = null, string stayOn = "3", string? reverseSetRefusedOn = null,
+        string? stayOnPutRefused = null)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -36,6 +37,8 @@ public sealed class AdbReverseTests : IDisposable
                 "if \"%1\"==\"devices\" if \"%2\"==\"-l\" (echo List of devices attached" + string.Concat(devices.Select(d => "& echo " + d + "    device usb:1-1 product:x model:y device:z" + (transportId is null ? "" : " transport_id:" + transportId))) + "& exit /b 0)",
                 "if \"%1\"==\"devices\" (echo List of devices attached" + string.Concat(devices.Select(d => "& echo " + d + "\tdevice")) + "& exit /b 0)",
                 "if \"%2\"==\"" + reverseRefused + "\" if \"%3\"==\"reverse\" if \"%4\"==\"--list\" (exit /b 1)",
+                "if \"%2\"==\"" + reverseSetRefusedOn + "\" if \"%3\"==\"reverse\" if \"%4\"==\"tcp:8765\" (exit /b 1)",
+                "if \"%4\"==\"settings\" if \"%5\"==\"put\" if \"%7\"==\"stay_on_while_plugged_in\" if \"%8\"==\"" + stayOnPutRefused + "\" (exit /b 255)",
                 "if \"%3\"==\"reverse\" if \"%4\"==\"tcp:8765\" " + (reverseSet switch { "hang" => "goto hold", "fail" => "(exit /b 1)", _ => "(exit /b 0)" }),
                 "if \"%4\"==\"getprop\" (" + (sdk is null ? "exit /b 0)" : "echo " + sdk + "& exit /b 0)"),
                 "if \"%4\"==\"settings\" if \"%5\"==\"get\" if \"%6\"==\"global\" if \"%7\"==\"stay_on_while_plugged_in\" (echo " + stayOn + "& exit /b 0)",
@@ -59,6 +62,8 @@ public sealed class AdbReverseTests : IDisposable
             "if [ \"$1\" = devices ] && [ \"$2\" = -l ]; then printf 'List of devices attached\\n" + string.Concat(devices.Select(d => d + "    device usb:1-1 product:x model:y device:z" + (transportId is null ? "" : " transport_id:" + transportId) + "\\n")) + "'; exit 0; fi",
             "if [ \"$1\" = devices ]; then printf 'List of devices attached\\n" + string.Concat(devices.Select(d => d + "\\tdevice\\n")) + "'; exit 0; fi",
             "if [ \"$2\" = '" + reverseRefused + "' ] && [ \"$3\" = reverse ] && [ \"$4\" = --list ]; then exit 1; fi",
+            "if [ \"$2\" = '" + reverseSetRefusedOn + "' ] && [ \"$3\" = reverse ] && [ \"$4\" = tcp:8765 ]; then exit 1; fi",
+            "if [ \"$4\" = settings ] && [ \"$5\" = put ] && [ \"$7\" = stay_on_while_plugged_in ] && [ \"$8\" = '" + stayOnPutRefused + "' ]; then exit 255; fi",
             "if [ \"$3\" = reverse ] && [ \"$4\" = tcp:8765 ]; then " + (reverseSet switch
             {
                 "hang" => "while [ ! -e \"$(dirname \"$0\")/gate\" ]; do sleep 0.1; done; exit 0; fi",
@@ -620,9 +625,9 @@ public sealed class AdbReverseTests : IDisposable
         for (var i = 0; i < 400 && !Calls().Contains("-s FAKE1 reverse tcp:8765 tcp:8765"); i++) await Task.Delay(50);
         Assert.Contains("-s FAKE1 reverse tcp:8765 tcp:8765", Calls());
         // the fake notes the call when it starts: a refusal must reach the agent first, or the stop would cut it short
-        if (reverseSet == "fail") await Assert.ThrowsAnyAsync<IOException>(() => round.WaitAsync(TimeSpan.FromSeconds(60)));
+        if (reverseSet == "fail") await round.WaitAsync(TimeSpan.FromSeconds(60)); // the refusal ends this phone's turn, not the round
         await stop.CancelAsync(); // the stop begins while the command is out (or after adb refused it)
-        await Assert.ThrowsAnyAsync<Exception>(() => round.WaitAsync(TimeSpan.FromSeconds(60)));
+        if (reverseSet != "fail") await Assert.ThrowsAnyAsync<Exception>(() => round.WaitAsync(TimeSpan.FromSeconds(60)));
 
         await adb.RemoveOwnRulesAsync(CancellationToken.None);
         Assert.Equal(removed, Calls().Contains("-s FAKE1 reverse --remove tcp:8765"));
@@ -725,6 +730,53 @@ public sealed class AdbReverseTests : IDisposable
             Assert.DoesNotContain(calls, c => c.Contains("dismiss-keyguard"));
         }
         else Assert.DoesNotContain(calls, c => c.StartsWith("-s FAKE2 "));
+    }
+
+    // A phone whose reverse rule adb refuses: the phones after it are still set up, and it is not asked again every round.
+    [Fact]
+    public async Task ARefusedReverseRuleNeitherEndsTheRoundNorIsRetriedEveryRound()
+    {
+        var fake = FakeAdb(["FAKE1", "FAKE2"], "", homeRefused: null, reverseSetRefusedOn: "FAKE1");
+        var path = Path.Combine(_dir, "config.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(new { adbPath = fake, display = new { homeScreen = false, keepAwake = false, followComputerLock = false, openOnConnect = false } }));
+        using var adb = new AdbReverse(new ConfigStore(path), NullLogger<AdbReverse>.Instance);
+
+        await Pass(adb); // no exception: the round goes on past the refusal
+        var calls = Calls();
+        Assert.Contains("-s FAKE1 reverse tcp:8765 tcp:8765", calls);
+        Assert.Contains("-s FAKE2 reverse tcp:8765 tcp:8765", calls);
+
+        var asked = calls.Count(c => c.StartsWith("-s FAKE1 "));
+        await Pass(adb);
+        await Pass(adb);
+        Assert.Equal(asked, Calls().Count(c => c.StartsWith("-s FAKE1 "))); // sits out the back-off, no adb started for it
+    }
+
+    // ColorOS and MIUI refuse "settings put" from adb: putting the saved stay_on value back is tried again later, not every round.
+    [Fact]
+    public async Task ARefusedStayOnRestoreIsNotRetriedEveryRound()
+    {
+        const string rule = "UsbFfs tcp:8765 tcp:8765";
+        var fake = FakeAdb(["FAKE1"], rule, null, stayOn: "3", stayOnPutRefused: "3");
+        var path = Path.Combine(_dir, "config.json");
+        void Settings(string standby) => File.WriteAllText(path, JsonSerializer.Serialize(new
+        {
+            adbPath = fake,
+            deviceSerial = "FAKE1",
+            display = new { homeScreen = false, keepAwake = true, standby },
+        }));
+        Settings("power");
+        using var adb = new AdbReverse(new ConfigStore(path), NullLogger<AdbReverse>.Instance);
+        await Pass(adb);
+        Assert.Contains("-s FAKE1 shell settings put global stay_on_while_plugged_in 0", Calls()); // 3 saved, 0 written
+
+        Settings("off");
+        const string restore = "-s FAKE1 shell settings put global stay_on_while_plugged_in 3";
+        await Pass(adb);
+        Assert.Single(Calls(), c => c == restore); // asked, refused
+        await Pass(adb);
+        await Pass(adb);
+        Assert.Single(Calls(), c => c == restore); // not again within the back-off
     }
 
     [Fact]

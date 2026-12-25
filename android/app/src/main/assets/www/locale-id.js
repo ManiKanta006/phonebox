@@ -8,6 +8,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.approvals.dshSessions": "Tampilkan sesi DSH di widget sesi AI",
       "s.approvals.dshTitles": "Tampilkan judul sesi DSH di ponsel (DSH membuatnya dari permintaan pertama Anda)",
       "s.approvals.dshHome": "Folder utama DSH (kosong = DSH_HOME, jika tidak ~/.dsh)",
+      "s.approvals.dshConversation": "Tampilkan percakapan di ponsel (log sesi berisi permintaan dan balasan Anda)",
       "s.ap.widgetSettingsTab": "Pengaturan",
       "s.ap.widgetAppearanceTab": "Tampilan",
       "s.ap.useGlobalFill": "Gunakan isian widget global",

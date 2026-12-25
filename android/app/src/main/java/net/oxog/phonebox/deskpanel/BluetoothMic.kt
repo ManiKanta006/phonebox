@@ -79,6 +79,9 @@ class BluetoothMic(context: Context, private val onRoute: (linkUp: Boolean) -> U
         }
     }
 
+    /** Whether the link is held (main thread). */
+    val isOn: Boolean get() = on
+
     /** From onDestroy (main thread): lets go of the link and the call mode at once. */
     fun release() {
         released = true

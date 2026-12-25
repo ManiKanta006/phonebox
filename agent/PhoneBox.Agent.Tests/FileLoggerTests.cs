@@ -23,6 +23,34 @@ public sealed class FileLoggerTests : IDisposable
         Assert.DoesNotContain("after shutdown", text);
     }
 
+    private sealed class FullDisk : MemoryStream
+    {
+        public bool Full;
+        public override void Write(byte[] buffer, int offset, int count) { if (Full) throw new IOException("no space left"); base.Write(buffer, offset, count); }
+        public override void Write(ReadOnlySpan<byte> buffer) { if (Full) throw new IOException("no space left"); base.Write(buffer); }
+        public override void Flush() { if (Full) throw new IOException("no space left"); }
+    }
+
+    /// <summary>Asked through a LoggerFactory, as the agent does: it hands a provider's exception on to the caller.</summary>
+    [Fact]
+    public void AFullDiskLosesTheLineAndNeverFailsWhoeverLogs()
+    {
+        var disk = new FullDisk();
+        using var provider = new FileLoggerProvider(disk);
+        using var factory = LoggerFactory.Create(b => b.AddProvider(provider));
+        var log = factory.CreateLogger("PhoneBox.Fixture");
+        log.LogInformation("before");
+        disk.Full = true;
+        log.LogInformation("lost");
+        log.LogError(Thrown(), "lost too");
+        disk.Full = false;
+        log.LogInformation("room again");
+        var text = System.Text.Encoding.UTF8.GetString(disk.ToArray());
+        Assert.Contains("before", text);
+        Assert.Contains("room again", text);
+        disk.Full = true; // and the shutdown does not fail on it either
+    }
+
     private static Exception Thrown()
     {
         try { throw new System.Net.NetworkInformation.NetworkInformationException(); }

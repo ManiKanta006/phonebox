@@ -89,6 +89,14 @@ class MainActivity : Activity(), SensorEventListener {
     private val gitHubHost = Regex("(?=[a-z0-9.-]{1,253}\\.?(?::|$))$gitHubHostLabel(?:\\.$gitHubHostLabel)*\\.?(?::([0-9]{1,5}))?")
     private val directWifiStandbyKey = "direct-wifi-standby"
     private val panelPreferences by lazy { getSharedPreferences("panel-ui", MODE_PRIVATE) }
+    /** The switch in the open connection dialog: unticked again when the permission is refused. */
+    private var localWeatherBox: android.widget.CheckBox? = null
+    private val localWeather by lazy {
+        WeatherLocation(this, { pairingContext().getString(R.string.weather_here) }) {
+            if (resumed && hasWeb && !destroyed)
+                web.evaluateJavascript("window.onWeatherLocation?.()", null)
+        }
+    }
 
     private fun pairingContext(): Context {
         val tag = panelPreferences.getString("language", null) ?: return this
@@ -98,7 +106,64 @@ class MainActivity : Activity(), SensorEventListener {
     }
     // Set first in onDestroy: dictation and stream callbacks already queued on the UI thread then skip the destroyed WebView.
     @Volatile private var destroyed = false
-    private val dictation by lazy { Dictation(this) { script -> if (!destroyed) web.evaluateJavascript(script, null) } }
+    private val dictation by lazy {
+        Dictation(this, mayListen = { resumed && !destroyed }) { script -> if (!destroyed) web.evaluateJavascript(script, null) }
+    }
+    // the headset's call link while the panel is in the background (HeadsetLinkCheck): asked off the main thread
+    private val headsetChecks = Executors.newSingleThreadExecutor()
+    private var headsetAnsweredAt = 0L
+    private var headsetPause = 0 // bumped by each pause and each start: an older check's answer decides nothing
+    /** Starts the checks for this pause, once (main thread). */
+    private fun startHeadsetChecks() {
+        if (resumed || destroyed) return
+        headsetPause++ // a check already under way decides nothing: one chain only
+        headsetAnsweredAt = SystemClock.elapsedRealtime()
+        standbyHandler.removeCallbacks(headsetCheck)
+        standbyHandler.postDelayed(headsetCheck, HeadsetLinkCheck.EVERY_MS)
+    }
+    private val headsetCheck = object : Runnable {
+        override fun run() {
+            if (destroyed || resumed || !bluetoothMicLazy.isInitialized()) return
+            val pause = headsetPause
+            try {
+                headsetChecks.execute {
+                    // /api/state's phoneMic.bluetooth is worked out for the asking phone only: whether it is the one
+                    // the phone mic records, with the Bluetooth option on (the page reads the same answer)
+                    val answer: HeadsetLinkCheck.Answer? = try {
+                        link.request("GET", "/api/state", 5_000).let { r ->
+                            r.body.use { body ->
+                                if (r.code != 200) null
+                                else JSONObject(body.readBytes().toString(Charsets.UTF_8)).optJSONObject("phoneMic").let { m ->
+                                    // no phoneMic: the mic is switched off
+                                    HeadsetLinkCheck.Answer(m?.optBoolean("bluetooth") == true,
+                                        m?.optString("state")?.takeIf { it.isNotEmpty() }, m?.optBoolean("muted") == true)
+                                }
+                            }
+                        }
+                    } catch (_: Exception) { null }
+                    standbyHandler.post {
+                        if (destroyed || resumed || pause != headsetPause) return@post
+                        val now = SystemClock.elapsedRealtime()
+                        if (answer != null) headsetAnsweredAt = now
+                        when (HeadsetLinkCheck.decide(answer, now, headsetAnsweredAt)) {
+                            HeadsetLinkCheck.Verdict.KEEP -> {
+                                // after an unmute the link closed for the mute opens again, and one the headset dropped
+                                // (switched off and on) is opened again too: set(true) checks the link itself, as the page's
+                                // 10 s refresh does
+                                if (answer != null) bluetoothMic.set(true)
+                                standbyHandler.postDelayed(this, HeadsetLinkCheck.EVERY_MS)
+                            }
+                            HeadsetLinkCheck.Verdict.CLOSE_AND_ASK -> {
+                                if (bluetoothMic.isOn) bluetoothMic.set(false)
+                                standbyHandler.postDelayed(this, HeadsetLinkCheck.EVERY_MS)
+                            }
+                            HeadsetLinkCheck.Verdict.CLOSE_AND_STOP -> if (bluetoothMic.isOn) bluetoothMic.set(false)
+                        }
+                    }
+                }
+            } catch (_: RejectedExecutionException) {}
+        }
+    }
     private val bluetoothMicLazy = lazy {
         BluetoothMic(this) { up ->
             runOnUiThread { if (!destroyed) web.evaluateJavascript("window.dispatchEvent(new CustomEvent('pb-audio-route', { detail: { callLink: $up } }))", null) }
@@ -282,6 +347,11 @@ class MainActivity : Activity(), SensorEventListener {
     private val standbyProbes = Executors.newSingleThreadExecutor()
     // #1035: a minute's count of this process's open file descriptors, logged by kind as it climbs (FdCensus)
     private val fdChecks = Executors.newSingleThreadScheduledExecutor()
+    // the census and the watchdog run while the panel is in front (startChecks/stopChecks): a hidden panel writes and
+    // wakes nothing for them
+    private lateinit var watchdog: MainThreadWatchdog
+    private var fdCheckTask: java.util.concurrent.ScheduledFuture<*>? = null
+    private var watchdogTask: java.util.concurrent.ScheduledFuture<*>? = null
     private var standbyPowerReceiver: BroadcastReceiver? = null
     private var standbyUsbReceiver: BroadcastReceiver? = null
     private var standbyScreenReceiver: BroadcastReceiver? = null
@@ -460,21 +530,31 @@ class MainActivity : Activity(), SensorEventListener {
      * the panel. Coming back online retakes the hold and wakes the panel by itself.
      */
     private fun standbyReconcile() {
-        val absent = (standbyHostLocked && standbyMode != StandbyPolicy.WIFI_DATA) || when (standbyMode) {
-            "power" -> !standbyPlugged
+        val presence = if (standbyHostLocked && standbyMode != StandbyPolicy.WIFI_DATA) StandbyPolicy.Presence.ABSENT
+        else when (standbyMode) {
+            "power" -> if (standbyPlugged) StandbyPolicy.Presence.PRESENT else StandbyPolicy.Presence.ABSENT
             // measured: some devices never roll USB_STATE/battery back after their hub port loses VBUS (3T on
             // Lineage 18.1 kept reporting connected=true, configured=true and USB powered=true for a full
             // minute), so the data criterion must not wait for the link to drop. The link only ever speeds the
             // wake up - the enumeration edge lights the panel in about a second instead of on the next poll.
-            "data", StandbyPolicy.WIFI_DATA -> SystemClock.elapsedRealtime() - standbyAgentDataAt >= standbySilenceMs
-            else -> false
+            // A paused panel asks the computer nothing, so its silence is not known to mean anything (StandbyPolicy).
+            "data", StandbyPolicy.WIFI_DATA ->
+                StandbyPolicy.dataPresence(resumed, SystemClock.elapsedRealtime(), standbyAgentDataAt, standbySilenceMs)
+            else -> StandbyPolicy.Presence.PRESENT
         }
-        if (!absent) {
+        if (presence == StandbyPolicy.Presence.UNKNOWN) {
+            // nothing changes on it; the grace starts over from the resume, when the silence counts again
+            standbyLostSince = 0L
+            return
+        }
+        if (presence == StandbyPolicy.Presence.PRESENT) {
             standbyLostSince = 0L
             if (!standbyHostAlive) {
                 standbyHostAlive = true
                 Log.i("PhoneBox", "power standby: the computer is back -> holding the screen")
                 standbyApplyKeepAwake()
+                // only a panel this standby released is woken: standbyHostAlive goes false nowhere else, and a
+                // pause never releases it (UNKNOWN above), so a panel the user left is not pulled back over their app
                 if (standbyMode != StandbyPolicy.WIFI_DATA) standbyWakePanel()
             }
             return
@@ -600,16 +680,13 @@ class MainActivity : Activity(), SensorEventListener {
         link = AgentLink(this) { standbyHandler.post { updateStandbyMode() } }
         // once per process, not per activity, on a thread of its own: this activity's executor may be shut down before it runs
         if (lastRunLogged.compareAndSet(false, true)) Thread({ logLastRun() }, "fd-last-run").apply { isDaemon = true }.start()
-        fdChecks.scheduleWithFixedDelay({ checkFds() }, 1, 1, TimeUnit.MINUTES)
         // #1291: a main thread that stops answering puts where it (and the page's JavaBridge thread) is stuck in the log.
         // Its clock is uptime, which stops while the phone sleeps: a nap is not a stall.
-        val watchdog = MainThreadWatchdog(now = { SystemClock.uptimeMillis() }, post = { standbyHandler.post(it) },
+        watchdog = MainThreadWatchdog(now = { SystemClock.uptimeMillis() }, post = { standbyHandler.post(it) },
             report = { silent -> logStall(silent) })
-        fdChecks.scheduleWithFixedDelay({ try { watchdog.tick() } catch (_: Throwable) {} },
-            MainThreadWatchdog.TICK_MS, MainThreadWatchdog.TICK_MS, TimeUnit.MILLISECONDS)
-        // while the agent can't be reached, the stream asks less and less often, up to every 30 s (#1035): each
-        // attempt costs a connection, and the panel's own poll still notices the computer coming back
-        stream = AgentStream(link, retryMaxMs = PANEL_STREAM_RETRY_MAX_MS) { event, data ->
+        // while the agent can't be reached, the stream asks every second at first (a restart, #2441), then less and less
+        // often, up to every 30 s (#1035): each attempt costs a connection, and the panel's own poll still notices the computer coming back
+        stream = AgentStream(link, retryMaxMs = PANEL_STREAM_RETRY_MAX_MS, quickRetries = PANEL_STREAM_QUICK_RETRIES) { event, data ->
             markHostAnswer()   // a beat on the live stream is proof of life too
             val js = "window.onAgentStream && window.onAgentStream(${JSONObject.quote(event)}, ${JSONObject.quote(data)})"
             runOnUiThread { if (!destroyed) web.evaluateJavascript(js, null) }
@@ -934,6 +1011,15 @@ class MainActivity : Activity(), SensorEventListener {
                 }
             })
         }
+        body.addView(android.widget.CheckBox(this).apply {
+            text = context.getString(R.string.conn_local_weather)
+            isChecked = localWeather.enabled
+            setOnCheckedChangeListener { _, on -> localWeather.enable(on) }
+            localWeatherBox = this
+        })
+        body.addView(TextView(context).apply {
+            text = context.getString(R.string.conn_local_weather_hint)
+        })
         val reconnect = { stream.stop(); if (resumed) stream.start() }
         var settings: AlertDialog? = null
         // pairing another computer without a camera: the buttons of this dialog are all taken, so this one sits in the body
@@ -1189,6 +1275,24 @@ class MainActivity : Activity(), SensorEventListener {
         web.evaluateJavascript("window.onAndroidBack && window.onAndroidBack()", null)
     }
 
+    /** The fd census (#1035) and the main-thread watchdog (#1291), while the panel is in front. */
+    private fun startChecks() {
+        if (fdCheckTask != null || standbyDestroyed) return
+        watchdog.rearm() // the time in the background was no stall
+        try {
+            fdCheckTask = fdChecks.scheduleWithFixedDelay({ checkFds() }, 1, 1, TimeUnit.MINUTES)
+            watchdogTask = fdChecks.scheduleWithFixedDelay({ try { watchdog.tick() } catch (_: Throwable) {} },
+                MainThreadWatchdog.TICK_MS, MainThreadWatchdog.TICK_MS, TimeUnit.MILLISECONDS)
+        } catch (_: RejectedExecutionException) {}
+    }
+
+    private fun stopChecks() {
+        fdCheckTask?.cancel(false)
+        watchdogTask?.cancel(false)
+        fdCheckTask = null
+        watchdogTask = null
+    }
+
     /** #1035: keeps every count for [logLastRun], and logs it by kind each time it passes the next mark. */
     private fun checkFds() {
         try {
@@ -1234,10 +1338,13 @@ class MainActivity : Activity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
+        startChecks()
+        link.trackpadSocket.resume()
         ClipboardService.sync(applicationContext) // Phone bridge: starts, stops or reconnects it to match the switch
         if (!hasWeb) return
         resumed = true
         panelInFront = true
+        standbyHandler.removeCallbacks(headsetCheck) // the page has the link again (syncBluetoothMic)
         AppUpdate.onPanelResumed() // back from the installer's dialog (#1274)
         if (standbyMode != "off") {
             standbyHandler.removeCallbacks(standbyTick)
@@ -1272,6 +1379,10 @@ class MainActivity : Activity(), SensorEventListener {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == WeatherLocation.REQUEST) {
+            localWeather.enable(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+            if (!localWeather.enabled) localWeatherBox?.isChecked = false
+        }
         if (requestCode == Dictation.PERMISSION_REQUEST)
             dictation.onPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
     }
@@ -1286,9 +1397,12 @@ class MainActivity : Activity(), SensorEventListener {
     }
 
     override fun onPause() {
+        localWeather.pause()
         // The flash goes out with the pause, under the lock the bridge's setTorch checks `resumed` with, so a light
         // that raced the pause cannot outlast it; the panel's own off may not run once the WebView is paused.
         panelInFront = false
+        // a pause and resume between two standby ticks must start the grace over too (StandbyPolicy.dataPresence)
+        standbyLostSince = 0L
         synchronized(torch) {
             resumed = false
             torch.set(false)
@@ -1301,10 +1415,17 @@ class MainActivity : Activity(), SensorEventListener {
         PhoneMediaMonitor.onChange = null
         AppBadges.onChange = null
         dictation.cancel(0) // the microphone is never left open behind another app or a dark screen
+        // the page hears no more from the agent: the headset's call link is checked from here while it is held
+        headsetPause++
+        if (bluetoothMicLazy.isInitialized() && bluetoothMic.isOn) startHeadsetChecks()
         if (haVoiceTtsLazy.isInitialized()) haVoiceTts.stop()
         sensors?.unregisterListener(this)
         sensorHandler.removeCallbacks(lightFlush)
         stream.stop()
+        stopChecks()
+        // the trackpad's Wi-Fi socket and its reader thread are not kept for a hidden panel, and a late touch (a tap's
+        // timer) opens none; the first touch after the resume opens it again
+        link.trackpadSocket.pause()
         if (otherPcsWatchLazy.isInitialized()) otherPcsWatch.update()
         // WebView.onPause() leaves JavaScript running: tell the panel to stop polling and refreshing while nobody sees it
         if (hasWeb) {
@@ -1333,6 +1454,8 @@ class MainActivity : Activity(), SensorEventListener {
         if (otherPcsWatchLazy.isInitialized()) otherPcsWatch.close()
         fdChecks.shutdownNow()
         dictation.cancel(0)
+        standbyHandler.removeCallbacks(headsetCheck)
+        headsetChecks.shutdownNow()
         if (bluetoothMicLazy.isInitialized()) bluetoothMic.release()
         if (haVoiceTtsLazy.isInitialized()) haVoiceTts.destroy()
         if (phoneAppsLazy.isInitialized()) phoneApps.close()
@@ -1635,6 +1758,13 @@ class MainActivity : Activity(), SensorEventListener {
 
     inner class Bridge {
         private fun ok(key: String) = key == bridgeKey
+
+        @JavascriptInterface
+        fun weatherLocation(key: String): String {
+            if (!ok(key) || !resumed || destroyed) return ""
+            runOnUiThread { if (resumed && !destroyed) localWeather.refresh() }
+            return localWeather.current()
+        }
 
         /** The phone's-music calls do nothing while its switch is off, keyed or not. */
         private fun phoneMediaOn() = BridgePrefs.phoneMediaEnabled(applicationContext)
@@ -2182,7 +2312,7 @@ class MainActivity : Activity(), SensorEventListener {
          */
         @JavascriptInterface
         fun listen(key: String, lang: String, offline: Boolean): Int =
-            if (!ok(key)) 0 else dictation.start(lang.take(20).filter { it.isLetterOrDigit() || it == '-' }, offline)
+            if (!ok(key) || !resumed || destroyed) 0 else dictation.start(lang.take(20).filter { it.isLetterOrDigit() || it == '-' }, offline)
 
         @JavascriptInterface
         fun stopListening(key: String, id: Int) { if (ok(key) && id > 0) dictation.stop(id) }
@@ -2199,7 +2329,13 @@ class MainActivity : Activity(), SensorEventListener {
             if (!ok(key)) return
             // on the UI thread, as onDestroy is: the lazy is then never created after onDestroy checked isInitialized,
             // which would leave a controller that nothing releases
-            runOnUiThread { if (!destroyed) bluetoothMic.set(on) }
+            runOnUiThread {
+                if (!destroyed) {
+                    bluetoothMic.set(on)
+                    // an answer the page asked for before the pause opened it after the pause: checked from here too
+                    if (on && !resumed) startHeadsetChecks()
+                }
+            }
         }
 
         /**
@@ -2394,6 +2530,8 @@ class MainActivity : Activity(), SensorEventListener {
         private val lastRunLogged = java.util.concurrent.atomic.AtomicBoolean(false)
         /** The panel stream's longest wait between failed attempts (#1035); [AgentStream] starts at 2 s and doubles. */
         const val PANEL_STREAM_RETRY_MAX_MS = 30_000L
+        /** Its failures that wait only a second before that (#2441); the panel's poll has the same (QUICK_POLLS). */
+        const val PANEL_STREAM_QUICK_RETRIES = 8
         private const val FD_CENSUS_KEY = "fd-census"
         private val READ_ONLY_IMAGES = setOf("/agent/api/art", "/agent/api/controls/radio-logo", "/agent/api/apps/icon", "/agent/api/discord/img", "/agent/api/shortcuts/icon",
             "/agent/api/steam/cover", "/agent/api/wallpaper")

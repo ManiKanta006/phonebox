@@ -36,7 +36,8 @@ Windows, Linux and macOS. No root, PhoneBox account or cloud service required.</
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Try the live demo</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Download</b></a> ·
+  <a href="#windows-installer"><b>Download for Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>All downloads</b></a> ·
   <a href="#quick-start"><b>Quick start</b></a>
 </p>
 
@@ -84,6 +85,28 @@ works without either. Release agents include .NET, so you do not need to install
 
 ### 1. Install the desktop agent
 
+#### Windows installer
+
+For **Windows 10/11 x64**, without a terminal:
+
+1. Open the [latest release](https://github.com/ersinkoc/phonebox/releases/latest) and, under **Assets**, download
+   `PhoneBox-<version>-win-x64-setup.exe`.
+2. Run it. It needs no administrator rights. Leave **Start PhoneBox now** ticked at the end.
+3. Double-click the PhoneBox icon next to the clock to open the settings (by default <http://127.0.0.1:8765>).
+
+> **Windows may show a warning:** the installer is not code-signed yet, so SmartScreen may say "Windows protected your PC".
+> If you downloaded it from this repository's releases page, choose **More info → Run anyway**. If Smart App Control
+> blocks it, there is no such choice; keep that protection on and see the
+> [installation warnings](docs/SETUP.md#quick-start).
+
+The installer does not include adb, which a **USB** connection needs: run `winget install Google.PlatformTools` in a
+terminal, or use the setup script below, which offers to install it. **Wi-Fi** works without adb.
+
+The installer does not install the phone app either: with the phone connected over USB, choose
+**General → Install the phone app** in the settings.
+
+#### Setup script
+
 **Windows 10/11 x64 or Windows 11 ARM64** — paste into a normal PowerShell window:
 
 ```powershell
@@ -96,9 +119,9 @@ irm https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/ersinkoc/phonebox/main/setup.sh | bash
 ```
 
-Setup downloads the latest release, checks its SHA-256 checksum, offers missing dependencies and start-at-login,
+The script downloads the latest release, checks its SHA-256 checksum, offers missing dependencies and start-at-login,
 and opens the settings at <http://127.0.0.1:8765>. It can also install the Android app over USB.
-Run setup again to update or repair the installation while keeping settings and pairings.
+Run it again to update or repair the installation while keeping settings and pairings.
 
 > **Official downloads only:** PhoneBox is free and is published only on this repository's
 > [releases page](https://github.com/ersinkoc/phonebox/releases) (and by the setup scripts above, which download from it).
@@ -206,6 +229,8 @@ Musl Linux (such as Alpine) has no release build. See the [full compatibility ta
 | [Gitea](docs/GITEA.md) | Pull requests on your own Gitea server: waiting for your review, your own with their CI state, and unread notifications; read-only |
 | [Mail](docs/MAIL.md) | Unread counts of your IMAP accounts (counts only) |
 | [Task board (Trello)](docs/TRELLO.md) | Your open Trello cards by due date, read-only |
+| [Task board (GitHub)](docs/GITHUB-TASKS.md) | The task lists of your labelled GitHub issues, to read and, if you allow it, to tick |
+| [Task board (Microsoft To Do)](docs/MICROSOFT-TODO.md) | Your Microsoft To Do tasks by due date, read-only |
 | [WorkBuddy](docs/WORKBUDDY.md) | How far each WorkBuddy chat's task list has got and what its last turn changed, read from its own files |
 | [Watch-style notifications](docs/WATCH-NOTIFICATIONS.md) | A full-screen page that shows a notification the way a smartwatch does |
 | [Pet characters](docs/PET-CHARACTERS.md) | Drawing your own character for the Pet widget from PNG frames |

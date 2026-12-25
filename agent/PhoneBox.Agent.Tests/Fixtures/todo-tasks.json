@@ -1,0 +1,7 @@
+{
+  "value": [
+    {"id": "id0", "@odata.etag": "example", "title": "Plan <weekend>", "importance": "high", "status": "notStarted", "isReminderOn": false, "hasAttachments": false, "categories": [], "body": {"contentType": "text", "content": "private detail"}, "createdDateTime": "2025-01-01T00:00:00Z", "lastModifiedDateTime": "2025-01-01T00:00:00Z", "dueDateTime": {"dateTime": "2025-01-02T00:00:00.0000000", "timeZone": "UTC"}},
+    {"id": "id1", "@odata.etag": "example", "title": "Archive notes", "importance": "normal", "status": "completed", "isReminderOn": false, "hasAttachments": false, "categories": [], "body": {"contentType": "text", "content": "private detail"}, "createdDateTime": "2025-01-01T00:00:00Z", "lastModifiedDateTime": "2025-01-01T00:00:00Z", "completedDateTime": {"dateTime": "2025-01-01T10:00:00.0000000", "timeZone": "UTC"}},
+    {"id": "id2", "@odata.etag": "example", "title": "Buy stamps", "importance": "normal", "status": "notStarted", "isReminderOn": false, "hasAttachments": false, "categories": [], "body": {"contentType": "text", "content": "private detail"}, "createdDateTime": "2025-01-01T00:00:00Z", "lastModifiedDateTime": "2025-01-01T00:00:00Z"}
+  ]
+}

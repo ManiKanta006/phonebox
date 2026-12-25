@@ -35,7 +35,8 @@ Lihat statistik PC, sesi pemrograman AI, dan musik serta gunakan kontrol sentuh 
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Coba demo langsung</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Muat turun</b></a>
+  <a href="#windows-installer"><b>Unduh untuk Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Semua unduhan</b></a>
 </p>
 
 <p align="center"><img src="hero-0.6.png" width="900" alt="PhoneBox menunjukkan otomatisasi, rumah dan halaman perencana pada tiga telepon Android"></p>
@@ -56,6 +57,24 @@ Lihat statistik PC, sesi pemrograman AI, dan musik serta gunakan kontrol sentuh 
 Gunakan telepon Android 5.0 atau lebih baru (Android 6 atau lebih baru direkomendasikan) dan komputer yang didukung. Agen ini termasuk runtime .NET.
 
 ### 1. Pasang agen desktop
+
+<a id="windows-installer"></a>
+
+#### Penginstal Windows
+
+Untuk **Windows 10/11 x64**, tanpa terminal:
+
+1. Buka [rilis terbaru](https://github.com/ersinkoc/phonebox/releases/latest) dan, di bagian **Assets**, unduh `PhoneBox-<version>-win-x64-setup.exe`.
+2. Jalankan berkas itu. Hak administrator tidak diperlukan. Di akhir, biarkan **Start PhoneBox now** tercentang.
+3. Klik dua kali ikon PhoneBox di dekat jam untuk membuka pengaturan (secara bawaan <http://127.0.0.1:8765>).
+
+> **Windows mungkin menampilkan peringatan:** penginstal belum ditandatangani, jadi SmartScreen mungkin memperingatkan Anda. Jika Anda mengunduhnya dari halaman rilis repositori ini, pilih **Info selengkapnya → Tetap jalankan** (*More info → Run anyway*). Jika Smart App Control memblokirnya, pilihan itu tidak ada: biarkan perlindungan tersebut aktif dan lihat [peringatan pemasangan](SETUP.md#quick-start).
+
+Penginstal tidak menyertakan adb, yang diperlukan untuk koneksi **USB**: jalankan `winget install Google.PlatformTools` di terminal, atau gunakan skrip pemasangan di bawah, yang menawarkan untuk memasangnya. **Wi-Fi** berfungsi tanpa adb.
+
+Penginstal juga tidak memasang aplikasi ponsel: setelah ponsel tersambung melalui USB, pilih **Umum → Pasang aplikasi telepon** di pengaturan.
+
+#### Skrip pemasangan
 
 Di Windows 10/11 x64, jalankan perintah berikut di PowerShell.
 

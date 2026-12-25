@@ -1143,6 +1143,16 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p id="slackScopes" hidden role="status" style="margin:8px 0 0;font-size:13px;color:var(--warn)"></p>
       </div>
 
+      <div class="card" data-area="connections">
+        <h3>Microsoft To Do</h3>
+        <p class="hint"><span>Microsoft Graph</span> · <code>Tasks.Read</code> · <a href="https://github.com/ersinkoc/phonebox/blob/main/docs/MICROSOFT-TODO.md" target="_blank" rel="noopener noreferrer">docs/MICROSOFT-TODO.md</a></p>
+        <p class="hint" data-i18n="todo.hint">Read-only access while the task board is visible.</p>
+        <div class="field"><label for="todoClient" data-i18n="s.discord.clientId">Client ID</label><input id="todoClient" autocomplete="off" spellcheck="false" maxlength="36"></div>
+        <div class="row"><button type="button" class="btn sm" id="todoConnect" data-i18n="todo.connect">Connect</button>
+          <button type="button" class="btn sm" id="todoDisconnect" data-i18n="todo.disconnect">Disconnect</button>
+          <span role="status" id="todoStatus"></span></div>
+        <p id="todoCode" hidden><a href="https://microsoft.com/devicelogin" target="_blank" rel="noopener noreferrer">microsoft.com/devicelogin</a> · <strong></strong></p>
+      </div>
       <div class="card" data-status="trello.enabled" data-area="connections">
         <h3 data-i18n="s.trello.title">Trello</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="trello.enabled" aria-labelledby="trelloEnabledLabel"><span></span></label> <span id="trelloEnabledLabel" data-i18n="s.trello.enable">Connect Trello (for the Task board widget and the "a Trello card is due" rule)</span></div>
@@ -1442,7 +1452,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <span class="hint" data-i18n="s.display.pageSwipeHint">How far a finger slides sideways before the page starts to turn. Short and Long wait for a longer slide than Normal, so a tap whose finger slips stays a tap. Off: only the dots, the page bar and the volume keys turn the page.</span></div>
       </div>
 
-      <div class="card" data-status="display.pixelShift" data-area="device">
+      <div class="card" data-status="display.pixelShift,display.lcdRetention" data-area="device">
         <h3 data-i18n="s.oled.title">OLED burn-in protection</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.oled.lead">For OLED screens that show the same page for hours. The AMOLED black theme and the night screen help too.</p>
         <label class="check"><input type="checkbox" data-bind="display.pixelShift"> <span data-i18n="s.oled.pixelShift">Move the panel by a few pixels every 2 minutes, and the night clock around the screen</span></label>
@@ -1454,6 +1464,8 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
             <option value="8">8 px</option>
           </select>
         </div>
+        <label class="check"><input type="checkbox" data-bind="display.lcdRetention"> <span data-i18n="s.oled.lcd">For LCD screens: also swap the widgets’ places left to right every 10 minutes</span></label>
+        <span class="hint" style="display:block;margin-top:4px" data-i18n="s.oled.lcdHint">An LCD can keep a faint picture of edges it has shown for hours. The panel then moves by the pixel shift distance too. Nothing inside a widget is turned round, and nothing moves for half a minute after a touch.</span>
         <div class="field" style="max-width:420px;margin-top:8px"><label data-i18n="s.oled.idleDim">Dim the panel after (minutes without a touch, 0 = never)</label><input type="number" min="0" max="1440" data-bind="display.idleDimMin" data-type="int">
           <span class="hint" data-i18n="s.oled.idleDimHint">A touch brightens it again without pressing anything; so do a page switch, a notification and a permission prompt.</span></div>
         <span class="hint" style="display:block;margin-top:6px" data-i18n="s.oled.perDeviceHint">Set pixel shift on or off and change the idle dim time for each device in Settings › Phones.</span>
@@ -1611,6 +1623,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p class="hint" style="margin:4px 0 0" data-i18n="s.approvals.dshTimeoutHint">The plugin has its own limit (timeoutMs, 80 seconds by default): a longer value here does not keep the phone able to answer past it.</p>
         <label class="check" style="margin-top:12px"><input type="checkbox" data-bind="dsh.sessions"> <span data-i18n="s.approvals.dshSessions">Show DSH sessions on the AI sessions widget</span></label>
         <label class="check"><input type="checkbox" data-bind="dsh.shareSessionTitles"> <span data-i18n="s.approvals.dshTitles">Show DSH session titles on the phone (DSH draws them from your first prompt)</span></label>
+        <label class="check"><input type="checkbox" data-bind="dsh.shareConversation"> <span data-i18n="s.approvals.dshConversation">Show the conversation on the phone (the session log holds your prompts and replies)</span></label>
         <details id="dshManualHome" style="margin-top:10px">
           <summary data-i18n="s.approvals.dshHome">DSH home folder (empty = DSH_HOME, else ~/.dsh)</summary>
           <div class="field" style="max-width:420px;margin-top:8px"><label data-i18n="s.approvals.dshHome">DSH home folder (empty = DSH_HOME, else ~/.dsh)</label><input type="text" data-bind="dsh.home" placeholder="C:\Users\you\.dsh"></div>
@@ -1758,6 +1771,7 @@ codex</pre>
         </div>
         <label class="check"><input type="checkbox" data-bind="workBuddy.sessions"> <span data-i18n="s.workbuddy.sessions">Show WorkBuddy sessions</span></label>
         <label class="check"><input type="checkbox" data-bind="workBuddy.showProgress"> <span data-i18n="s.workbuddy.showProgress">Show task progress and what the last turn changed</span></label>
+        <label class="check"><input type="checkbox" data-bind="workBuddy.showToday"> <span data-i18n="s.workbuddy.showToday">Show today's totals (tasks done, files changed, lines added and removed since midnight)</span></label>
         <label class="check"><input type="checkbox" data-bind="workBuddy.shareSessionTitles"> <span data-i18n="s.workbuddy.shareSessionTitles">Show step, file and chat names (they are read from your chat)</span></label>
         <div class="field" style="max-width:280px;margin-top:8px"><label for="workBuddyProgressDetail" data-i18n="s.workbuddy.progressDetail">Steps on the session row itself</label>
           <select id="workBuddyProgressDetail" data-bind="workBuddy.progressDetail">
@@ -1861,12 +1875,13 @@ codex</pre>
         </div>
         <div class="field" style="margin-top:10px">
           <label class="check"><input type="checkbox" data-bind="codexBar.codexLiveQuota"> <span data-i18n="s.quotas.codexLive">Read live Codex quotas with the Codex CLI</span></label>
-          <span class="hint" data-i18n="s.quotas.codexLiveProviderHint">Runs codex in the background every few minutes when Codex is selected in the provider list (off by default). The Codex CLI manages its own sign-in and may refresh it.</span>
+          <span class="hint" data-i18n="s.quotas.codexLiveProviderHint">Runs codex in the background at the interval below when Codex is selected in the provider list (off by default). The Codex CLI manages its own sign-in and may refresh it.</span>
         </div>
         <div class="field" style="margin-top:10px">
           <label class="check"><input type="checkbox" data-bind="codexBar.grokCliQuota"> <span data-i18n="s.quotas.grokCli">Read Grok Build quotas with the Grok CLI</span></label>
-          <span class="hint" data-i18n="s.quotas.grokCliHint">Runs grok usage in the background every few minutes when Grok is selected and either only a Grok Build sign-in is live, or Grok refuses a live xAI token (off by default). PhoneBox does not refresh the sign-in.</span>
+          <span class="hint" data-i18n="s.quotas.grokCliHint">Runs grok usage in the background at the interval below when Grok is selected and either only a Grok Build sign-in is live, or Grok refuses a live xAI token (off by default). PhoneBox does not refresh the sign-in.</span>
         </div>
+        <div class="field" style="max-width:280px;margin-top:10px"><label for="cliIntervalMinutes" data-i18n="s.quotas.cliInterval">Run these command-line tools every (minutes)</label><input id="cliIntervalMinutes" type="number" min="3" max="60" data-bind="codexBar.cliIntervalMinutes" data-type="int"></div>
         <div class="row" style="gap:12px;margin-top:10px">
           <div class="field" style="max-width:180px"><label data-i18n="s.quotas.pageSize">Cards at a time</label><input type="number" min="0" max="6" data-bind="codexBar.pageSize" data-type="int"><span class="hint" data-i18n="s.quotas.pageSizeHint">0 = show all</span></div>
           <div class="field" style="max-width:240px"><label data-i18n="s.quotas.rotateInterval">Rotate every (seconds)</label><input type="number" min="2" max="300" data-bind="codexBar.rotateInterval" data-type="int"><span class="hint" data-i18n="s.quotas.rotateIntervalHint">e.g. 5, 8, 15 seconds</span></div>
@@ -2078,6 +2093,8 @@ codex</pre>
 <script src="../panel/locale-zz-finish-vibration.js"></script>
 <script src="../panel/locale-zz-tap-sound.js"></script>
 <script src="../panel/locale-zz-minimize.js"></script>
+<script src="../panel/locale-zz-unread-notes.js"></script>
+<script src="../panel/locale-zz-lcd-retention.js"></script>
 <script src="../panel/locale-zz-version.js"></script>
 <script src="../panel/locale-zz-vibrate-wrap.js"></script>
 <script src="../panel/locale-zz-notify-speak.js"></script>
@@ -2115,6 +2132,7 @@ codex</pre>
 <script src="../panel/locale-zz-agenda.js"></script>
 <script src="../panel/locale-zz-numpad.js"></script>
 <script src="../panel/locale-zz-trello.js"></script>
+<script src="../panel/locale-zz-task-lists.js"></script>
 <script src="../panel/locale-zz-gitea.js"></script>
 <script src="../panel/locale-zz-mail.js"></script>
 <script src="../panel/locale-zz-jellyfin.js"></script>
@@ -2189,12 +2207,15 @@ codex</pre>
 <script src="../panel/locale-zz-page-swipe.js"></script>
 <script src="../panel/locale-zz-card-edit.js"></script>
 <script src="../panel/locale-zz-clock-zone.js"></script>
+<script src="../panel/locale-zz-todo.js"></script>
+<script src="../panel/locale-zz-battery-time.js"></script>
 <script src="../panel/locale-zz-dev-servers.js"></script>
 <script src="../panel/locale-zz-games.js"></script>
 <script src="../panel/locale-zz-rtss.js"></script>
 <script src="../panel/locale-zz-output-icons.js"></script>
 <script src="../panel/locale-zz-quota-accounts.js"></script>
 <script src="../panel/locale-zz-quota-limits.js"></script>
+<script src="../panel/locale-zz-quota-cli-interval.js"></script>
 <script src="../panel/locale-zz-more-accounts.js"></script>
 <script src="../panel/locale-zz-logitech.js"></script>
 <script src="../panel/locale-zz-claude-remote.js"></script>
@@ -4180,6 +4201,10 @@ function optionField(w, o, onValChange, stack) {
   }
   const v = optVal(w, o);
   const set = (key, val) => {
+    if (w.type === 'trello' && key === 'source' && val === 'todo') {
+      if (w.options) delete w.options.open;
+      if (onValChange) onValChange('open', undefined);
+    }
     if (onValChange) { w.options = w.options || {}; w.options[key] = val; onValChange(key, val); }
     else setWOpt(w, key, val);
   };
@@ -5955,6 +5980,42 @@ $('mqttPassword').oninput = () => {
   changed();
 };
 $('mqttPasswordRemove').onclick = () => { markRemoving(cfg.mqtt); cfg.mqtt.password = ''; $('mqttPassword').value = ''; renderMqtt(); changed(); };
+// Only the one-time user code is displayed. Closing Settings stops device-code polling.
+let todoRun = 0;
+async function todoAccount(action, attempt) {
+  const run = ++todoRun;
+  const status = $('todoStatus'), code = $('todoCode');
+  const suffix = action === 'connect' ? '?client=' + encodeURIComponent($('todoClient').value.trim())
+    : action === 'poll' ? '?attempt=' + encodeURIComponent(attempt) : '';
+  $('todoConnect').disabled = true;
+  if (action !== 'poll') code.hidden = true;
+  try {
+    const response = await fetch('/api/todo-account/' + action + suffix, { method: 'POST', cache: 'no-store' });
+    if (!response.ok) throw new Error();
+    const result = await response.json();
+    if (run !== todoRun) return;
+    if (result.interval) {
+      status.textContent = t('panel.connecting');
+      if (result.userCode) {
+        code.querySelector('strong').textContent = result.userCode;
+        code.hidden = false;
+      }
+      setTimeout(() => { if (run === todoRun) todoAccount('poll', result.attempt || attempt); }, result.interval * 1000);
+      return;
+    }
+    status.textContent = t(result.connected ? 's.cd.connected' : 's.cd.disconnected');
+  } catch {
+    if (run !== todoRun) return;
+    status.textContent = t('sess.failed');
+  }
+  code.hidden = true;
+  code.querySelector('strong').textContent = '';
+  $('todoConnect').disabled = false;
+}
+$('todoConnect').onclick = () => todoAccount('connect');
+$('todoDisconnect').onclick = () => todoAccount('disconnect');
+todoAccount('status');
+
 // Slack: the token is write-only like the MQTT password ("tokenSet" instead); "Remove" sends an empty one
 function renderSlack() {
   const saved = !!cfg.slack.tokenSet && cfg.slack.token !== '';
@@ -7437,8 +7498,11 @@ const TRIGGERS = {
   'session-busy': { label: 'an AI session is working', match: 'any project (or: api|docs, codex)' },
   'session-ended': { labelKey: 's.r.sn.c.session-ended', matchKey: 's.r.endedMatch' },
   'media-playing': { label: 'music or video plays', match: 'any app (or: Spotify|Music)' },
+  'media-title': { labelKey: 's.r.sn.c.media-title', matchKey: 's.r.mediaTitleMatch' },
   'process-running': { label: 'an app is running', match: 'zoom|Teams|obs64' },
   'app-in-front': { label: 'an app is in front', match: 'Code|obs64|Safari' },
+  'title-in-front': { labelKey: 's.r.sn.c.title-in-front', matchKey: 's.r.titleMatch' },
+  'url-in-front': { labelKey: 's.r.sn.c.url-in-front', matchKey: 's.r.urlMatch', os: 'windows' },
   'mic-in-use': { label: 'the microphone is in use', match: 'any app (or: Zoom|Teams)' },
   'camera-in-use': { label: 'the camera is in use', match: 'any app (or: Zoom|Teams)' },
   'calendar-event': { label: 'a calendar event is on', match: 'any event (or: meeting|call)' },
@@ -7589,7 +7653,9 @@ function ruleCard(r, i) {
   // a turn's end cannot be negated: the agent refuses the rule, so the editor hides the box
   const notBox = (c) => hasDiscordEvent(c) || ruleUses(c, 'session-ended') ? null : h('label', { class: 'check rnot', title: t('s.r.notHint') },
     h('input', { type: 'checkbox', checked: c.not === true, onchange: (e) => { if (e.target.checked) c.not = true; else delete c.not; changed(); } }), t('s.r.not'));
-  const trigSel = (c) => sel(c.when, TRIGGERS, (v) => { c.match = null; c.value = null; c.releaseArg = null; c.when = v;
+  // a condition this system cannot read is offered only where a rule already has it
+  const triggersFor = (c) => Object.fromEntries(Object.entries(TRIGGERS).filter(([k, v]) => !v.os || v.os === osName || k === c.when));
+  const trigSel = (c) => sel(c.when, triggersFor(c), (v) => { c.match = null; c.value = null; c.releaseArg = null; c.when = v;
     if (v === 'session-ended') {
     r.forSec = 0;
     r.whileActive = false;   // a turn's end acts once: no held value or switch to release
@@ -9656,6 +9722,7 @@ async function loadInfo() {
     const osBefore = osName;
     osName = i.os || 'windows';
     if (osName !== osBefore) {
+      if (cfg?.pages) renderRules(); // some conditions are per system
       if ($('controlSettings')?.childElementCount) renderControlSettings(); // the listening switch is per system
       if (selWidget >= 0) {
         // Commit an uncommitted inspector edit before the inspector is rebuilt.
@@ -9788,6 +9855,8 @@ async function loadInfo() {
     renderClaudeHookTargets(claudeHook.paths || []);
     // with other accounts, "Installed in" names the files that have it, like Cursor's
     if ((claudeHook.paths || []).length > 1) claudeHook.path = claudeHook.paths.filter((p) => p.installed).map((p) => p.path).join(', ');
+    // WorkBuddy's hook covers both editions (中国版 and 国际版), like Cursor's several places
+    if ((workbuddyHook.paths || []).length > 1) workbuddyHook.path = workbuddyHook.paths.filter((p) => p.installed).map((p) => p.path).join(', ');
     for (const [name, hk] of [['claude', claudeHook], ['codex', codexHook], ['cursor', cursorHook], ['workbuddy', workbuddyHook], ['pi', piHook], ['pet', petHook], ['antigravity', antigravityHook]]) {
       $(`${name}HookState`).textContent = hk.installed ? t('s.claude.installedIn', { path: hk.path }) : t('s.claude.notInstalled');
       const btn = $(`${name}HookBtn`);
@@ -9847,7 +9916,7 @@ function fillDefaults() {
   cfg.isp.freebox ??= { enabled: false };
   cfg.computerTime = { enabled: false, idleMin: 5, ignore: [], ...cfg.computerTime };
   cfg.stocks ??= [];
-  cfg.workBuddy = { sessions: false, phoneApprovals: false, answerElicitations: false, onlyWhenAway: false, timeoutSec: 90, alwaysAllow: false, alwaysCountdownSec: 10, showProgress: false, shareSessionTitles: false, progressDetail: 'off', showUsage: false, ...cfg.workBuddy };
+  cfg.workBuddy = { sessions: false, phoneApprovals: false, answerElicitations: false, onlyWhenAway: false, timeoutSec: 90, alwaysAllow: false, alwaysCountdownSec: 10, showProgress: false, shareSessionTitles: false, progressDetail: 'off', showUsage: false, showToday: false, ...cfg.workBuddy };
   // Pi and Gentle Shell ask through the same hook; the switches are what tells the two prompts apart
   cfg.pi = { sessions: false, shareSessionTitles: false, phoneApprovals: false, ...cfg.pi };
   cfg.vibe = { sessions: false, shareSessionTitles: false, phoneApprovals: false, timeoutSec: 90, ...cfg.vibe };

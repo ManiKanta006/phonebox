@@ -328,6 +328,20 @@ private fun resumeAndSyncChecks() {
     check("a stream that is connected is left alone on resume", !BridgeClip.restartOnResume(true, ClipboardState.RUNNING))
     check("no stream at all starts one on resume", BridgeClip.restartOnResume(false, ClipboardState.STOPPED))
     check("a stream still connecting or backing off starts over on resume", BridgeClip.restartOnResume(true, ClipboardState.WAITING))
+    check("a new pairing, a forgotten computer or another one chosen rebuilds the bridge's link",
+        BridgeClip.pairingChangeNeedsNewLink("pcs") && BridgeClip.pairingChangeNeedsNewLink("active") &&
+            BridgeClip.pairingChangeNeedsNewLink(null))
+    check("a found or typed address, the search switch or a computer's colour leaves the bridge's link alone",
+        listOf("found_host_ab12", "manual_hosts_ab12", "auto_search", "look_ab12").none { BridgeClip.pairingChangeNeedsNewLink(it) })
+    check("a connected bridge stream is kept when an address is found, typed or the colour changes",
+        listOf("found_host_ab12", "manual_hosts_ab12", "auto_search", "look_ab12").none { BridgeClip.pairingChangeRestarts(it, ClipboardState.RUNNING) })
+    check("a bridge stream still backing off tries a found or typed address, or the search switched, at once; not for the colour",
+        BridgeClip.pairingChangeRestarts("found_host_ab12", ClipboardState.WAITING) &&
+            BridgeClip.pairingChangeRestarts("manual_hosts_ab12", ClipboardState.WAITING) &&
+            BridgeClip.pairingChangeRestarts("auto_search", ClipboardState.WAITING) &&
+            !BridgeClip.pairingChangeRestarts("look_ab12", ClipboardState.WAITING))
+    check("a new pairing restarts the stream whatever its state",
+        BridgeClip.pairingChangeRestarts("pcs", ClipboardState.RUNNING) && BridgeClip.pairingChangeRestarts(null, ClipboardState.STOPPED))
     check("the Mac's switch being off is not retried on every resume", !BridgeClip.restartOnResume(true, ClipboardState.MAC_OFF))
     check("pairing again is not retried on every resume", !BridgeClip.restartOnResume(true, ClipboardState.PAIR_AGAIN))
     check("an agent without the bridge is not retried on every resume", !BridgeClip.restartOnResume(true, ClipboardState.UNSUPPORTED))

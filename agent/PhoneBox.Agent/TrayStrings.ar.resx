@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>{0} موصول عبر USB وينتظر أن تثق به. انقر لفتح الإعدادات.</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>تعذّر على PhoneBox فتح اللوحة على الهاتف. تحقّق من أن الهاتف ما زال متصلاً، ثم حاول مرة أخرى.</value>
+    </data>
 </root>

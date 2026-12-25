@@ -9,9 +9,10 @@ public sealed record CommandResult(string Output, long At, bool Ok, bool Running
 /// <summary>
 /// Runs the PowerShell commands of "command" widgets. Commands live only in config.json on this PC; the phone
 /// asks for a widget by page and widget id and gets the cached output. A command runs at most once per its
-/// interval, and only while a phone is actually looking at it.
+/// interval, and only while a phone is actually looking at it. A command still running when the agent stops is ended with
+/// it, and so is what that command started; a program that a finished command left running on purpose stays.
 /// </summary>
-public sealed class CommandRunner(ConfigStore cfg, ILogger<CommandRunner> log)
+public sealed class CommandRunner(ConfigStore cfg, ILogger<CommandRunner> log, IHostApplicationLifetime? life = null)
 {
     private const int MaxOutput = 4000;
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
@@ -95,12 +96,19 @@ public sealed class CommandRunner(ConfigStore cfg, ILogger<CommandRunner> log)
             var stdout = new Capture();
             var stderr = new Capture();
             var pumps = Task.WhenAll(stdout.Pump(p.StandardOutput.BaseStream), stderr.Pump(p.StandardError.BaseStream));
-            using var cts = new CancellationTokenSource(Timeout);
-            try { await p.WaitForExitAsync(cts.Token); }
-            catch (OperationCanceledException)
+            var stopping = life?.ApplicationStopping ?? CancellationToken.None;
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(stopping);
+            cts.CancelAfter(Timeout);
+            void End() { try { p.Kill(entireProcessTree: true); } catch { } }
+            var ended = false;
+            // killed inside the stop itself: nothing waits for this worker, the agent could be gone before it goes on
+            using (stopping.Register(End))
+                try { await p.WaitForExitAsync(cts.Token); }
+                catch (OperationCanceledException) { End(); ended = true; }
+            if (ended || stopping.IsCancellationRequested)
             {
-                try { p.Kill(entireProcessTree: true); } catch { }
-                return new CommandResult($"timed out after {Timeout.TotalSeconds:0} s", Now(), false, false, sw.Elapsed.TotalMilliseconds);
+                var why = stopping.IsCancellationRequested ? "stopped with the agent" : $"timed out after {Timeout.TotalSeconds:0} s";
+                return new CommandResult(why, Now(), false, false, sw.Elapsed.TotalMilliseconds);
             }
             // The shell is done. A process it left running in the background (start /b, cmd &) inherits the output pipe
             // and may keep it open for ever: wait a moment for the rest of the output, not for that process.

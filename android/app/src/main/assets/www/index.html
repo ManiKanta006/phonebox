@@ -92,7 +92,7 @@
 <div id="configCacheWarning" hidden role="status" data-i18n="panel.configCacheFailed">Could not cache settings. Offline layout may be outdated.</div>
 <div id="offline"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 16.5a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M12 20h.01M2 2l20 20"/></svg><span data-i18n="panel.pcNotConnected">PC not connected</span></div>
 <div id="wake" hidden><button type="button" data-i18n="panel.wake">Wake the PC</button><span class="note" role="status"></span></div>
-<div id="night"><div id="nClock">--:--</div><div id="nDate"></div><div id="nWx" hidden></div><button type="button" id="nAodExit" hidden data-i18n="panel.aodExit">Exit AOD</button>
+<div id="night"><div id="nClock">--:--</div><div id="nDate"></div><div id="nNotes" role="img" hidden></div><div id="nWx" hidden></div><button type="button" id="nAodExit" hidden data-i18n="panel.aodExit">Exit AOD</button>
   <button type="button" id="nTorch" hidden aria-label="Flashlight" data-i18n-aria="panel.torch"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12zM6 6h12M12 12v.01"/></svg></button>
 </div>
 <button type="button" id="torch" hidden><span data-i18n="panel.torchOff">Tap to turn off the flashlight</span></button>
@@ -330,6 +330,8 @@
 <script defer src="locale-zz-finish-vibration.js"></script>
 <script defer src="locale-zz-tap-sound.js"></script>
 <script defer src="locale-zz-minimize.js"></script>
+<script defer src="locale-zz-unread-notes.js"></script>
+<script defer src="locale-zz-lcd-retention.js"></script>
 <script defer src="locale-zz-version.js"></script>
 <script defer src="locale-zz-vibrate-wrap.js"></script>
 <script defer src="locale-zz-notify-speak.js"></script>
@@ -366,6 +368,7 @@
 <script defer src="locale-zz-agenda.js"></script>
 <script defer src="locale-zz-numpad.js"></script>
 <script defer src="locale-zz-trello.js"></script>
+<script defer src="locale-zz-task-lists.js"></script>
 <script defer src="locale-zz-gitea.js"></script>
 <script defer src="locale-zz-mail.js"></script>
 <script defer src="locale-zz-jellyfin.js"></script>
@@ -439,12 +442,15 @@
 <script defer src="locale-zz-page-swipe.js"></script>
 <script defer src="locale-zz-card-edit.js"></script>
 <script defer src="locale-zz-clock-zone.js"></script>
+<script defer src="locale-zz-todo.js"></script>
+<script defer src="locale-zz-battery-time.js"></script>
 <script defer src="locale-zz-dev-servers.js"></script>
 <script defer src="locale-zz-games.js"></script>
 <script defer src="locale-zz-rtss.js"></script>
 <script defer src="locale-zz-output-icons.js"></script>
 <script defer src="locale-zz-quota-accounts.js"></script>
 <script defer src="locale-zz-quota-limits.js"></script>
+<script defer src="locale-zz-quota-cli-interval.js"></script>
 <script defer src="locale-zz-more-accounts.js"></script>
 <script defer src="locale-zz-logitech.js"></script>
 <script defer src="locale-zz-claude-remote.js"></script>
@@ -518,6 +524,10 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   if (!pending) window.__pbLocalesReady = true;
   delete window.__pbLocalePacks;
+  // by then the packs are in and the settings have said which language it is; if not, a little later
+  setTimeout(function drop() {
+    if (window.__pbLocalesReady) I.keepActiveOnly(); else setTimeout(drop, 60000);
+  }, 5 * 60000);
 }, { once: true });
 </script>
 <script defer src="icons.js"></script>

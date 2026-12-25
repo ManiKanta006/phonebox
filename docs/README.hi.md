@@ -35,7 +35,8 @@ USB या Wi-Fi से जुड़कर PC की स्थिति, AI क�
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>लाइव डेमो का प्रयास करें</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>डाउनलोड</b></a>
+  <a href="#windows-installer"><b>Windows के लिए डाउनलोड करें</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>सभी डाउनलोड</b></a>
 </p>
 
 <p align="center"><img src="hero-0.6.png" width="900" alt="PhoneBox तीन Android फोनों पर स्वचालन, घर और प्लानर पृष्ठ दिखा रहा है"></p>
@@ -56,6 +57,24 @@ USB या Wi-Fi से जुड़कर PC की स्थिति, AI क�
 एक प्रयोग करें Android 5.0या बाद में phone (Android 6 या बाद में अनुशंसित) और एक समर्थित कंप्यूटर. एजेंट में .NET रनटाइम शामिल है.
 
 ### 1. डेस्कटॉप एजेंट संस्थापित करें
+
+<a id="windows-installer"></a>
+
+#### Windows इंस्टॉलर
+
+**Windows 10/11 x64** के लिए, बिना टर्मिनल के:
+
+1. [नवीनतम रिलीज़](https://github.com/ersinkoc/phonebox/releases/latest) खोलें और **Assets** के नीचे `PhoneBox-<version>-win-x64-setup.exe` डाउनलोड करें।
+2. इसे चलाएँ। एडमिनिस्ट्रेटर अधिकारों की ज़रूरत नहीं है। अंत में **Start PhoneBox now** को चुना हुआ रहने दें।
+3. सेटिंग खोलने के लिए घड़ी के पास PhoneBox आइकन पर डबल-क्लिक करें (डिफ़ॉल्ट पता <http://127.0.0.1:8765> है)।
+
+> **Windows चेतावनी दिखा सकता है:** इंस्टॉलर पर अभी डिजिटल हस्ताक्षर नहीं है, इसलिए SmartScreen चेतावनी दे सकता है। यदि आपने इसे इस रिपॉज़िटरी के रिलीज़ पेज से डाउनलोड किया है, तो **अधिक जानकारी → फिर भी चलाएँ** (*More info → Run anyway*) चुनें। यदि Smart App Control इसे रोकता है, तो यह विकल्प नहीं मिलता: उस सुरक्षा को चालू रखें और [इंस्टॉलेशन चेतावनियाँ](SETUP.md#quick-start) देखें।
+
+इंस्टॉलर में adb शामिल नहीं है, जो **USB** कनेक्शन के लिए ज़रूरी है: टर्मिनल में `winget install Google.PlatformTools` चलाएँ, या नीचे दी गई सेटअप स्क्रिप्ट का उपयोग करें, जो इसे इंस्टॉल करने का विकल्प देती है। **Wi-Fi** बिना adb के काम करता है।
+
+इंस्टॉलर फ़ोन ऐप भी इंस्टॉल नहीं करता: फ़ोन को USB से जोड़ने के बाद सेटिंग में **सामान्य → फोन अनुप्रयोग संस्थापित करें** चुनें।
+
+#### सेटअप स्क्रिप्ट
 
 Windows 10/11 x64 पर यह कमांड PowerShell में चलाएँ।
 

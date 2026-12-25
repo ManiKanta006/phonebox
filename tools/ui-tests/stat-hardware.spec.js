@@ -70,7 +70,7 @@ test('a one-row GPU tile drops the memory line', async ({ page }) => {
 test('a GPU that reports only memory shows it once', async ({ page }) => {
   await show(page, [{ id: 'gpu', type: 'stat', x: 0, y: 4, w: 3, h: 2, options: { metric: 'gpu', details: true } }]);
   // an Apple GPU: load and memory, no temperature, power, fan or clock
-  await report(page, { gpu: { name: 'Apple M2', util: 20, vramUsed: 3, vramTotal: 16, temp: null, power: null, powerPct: null, fan: null, fanRpm: null, clock: null } });
+  await report(page, { gpu: { name: 'Apple M2', util: 20, vramUsed: 3, vramTotal: 16, temp: null, power: null, powerPct: null, powerLimit: null, fan: null, fanRpm: null, clock: null } });
   const tile = page.locator('.w-stat');
   await expect(tile.locator('.t-label')).toHaveText('GPU · Apple M2');
   await expect(tile.locator('.t-sub').first()).toHaveText(/GB/);

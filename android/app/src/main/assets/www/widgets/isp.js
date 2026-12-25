@@ -111,6 +111,7 @@ const VIEWS = {
   },
   wifi(d, o) {
     if (d.enabled === false) return [h('div', 'empty', t('w.isp.wifiOff'))];
+    if (!d.bands.length) return [h('div', 'empty', t('w.jellyfin.nothing'))];
     return [h('div', 'ib-list', ...d.bands.map((b) => {
       const usage = h('div', 'ib-usage', ...b.usage.map((u) => {
         const bar = h('i', u.channel === b.channel ? 'on' : '');
@@ -136,7 +137,7 @@ const VIEWS = {
     const name = (n) => (n === 'rate_down' ? '↓' : n === 'rate_up' ? '↑' : temp ? n.replace(/^temp_?/, '').toUpperCase() : `${n.startsWith('tx') ? '↓' : '↑'} ${t('w.isp.port', { n: n.slice(3) })}`);
     const show = (v) => (v == null ? '—' : temp ? degText(v) : rateStr(v));
     // a port with nothing on it for the whole period only adds a flat line and a name
-    const series = d.series.filter((s) => d.history !== 'ports' || s.values.some((v) => v > 0));
+    const series = d.series.filter((s) => d.history !== 'ports' || s.peak > 0);
     if (d.times.length < 2 || !series.length) return [h('div', 'empty', t('w.jellyfin.nothing'))];
     const cls = (s, i) => (s.name === 'rate_down' ? 'down' : s.name === 'rate_up' ? 'up' : 's' + (i % 8));
     const when = (ms) => { const at = new Date(ms); return d.period === 'week' ? at.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric' }) : (d.period === 'day' ? at.toLocaleDateString(LOCALE, { weekday: 'short' }) + ' ' : '') + fmtHM(at); };

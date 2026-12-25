@@ -30,7 +30,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Kullanılan bağlam",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Krediler bu oturuma aittir; planın kullanımı yapay zekâ kotaları widget'ındadır.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "Konuşma kapalı. Ayarlar › Genel › Kiro oturumları › Konuşmayı telefonda göster bölümünden açın.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Konuşma kapalı. Ayarlar › Genel › OpenCode oturumları › Konuşmayı telefonda göster bölümünden açın."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Konuşma kapalı. Ayarlar › Genel › OpenCode oturumları › Konuşmayı telefonda göster bölümünden açın.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "Konuşma kapalı. Ayarlar › Genel › DeepSeek Harness bölümünde “DSH oturumlarını yapay zekâ oturumları bileşeninde göster” ve “Konuşmayı telefonda göster” seçeneklerini açın."
     }
   },
   "de": {
@@ -50,7 +51,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Genutzter Kontext",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Die Credits gelten für diese Sitzung; die Nutzung des Plans steht im Widget für KI-Kontingente.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "Die Konversation ist aus. Schalten Sie sie in Einstellungen › Allgemein › Kiro-Sitzungen › Die Konversation auf dem Telefon anzeigen ein.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Die Konversation ist aus. Schalten Sie sie in Einstellungen › Allgemein › OpenCode-Sitzungen › Die Konversation auf dem Telefon anzeigen ein."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Die Konversation ist aus. Schalten Sie sie in Einstellungen › Allgemein › OpenCode-Sitzungen › Die Konversation auf dem Telefon anzeigen ein.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "Die Unterhaltung ist aus. Schalten Sie „DSH-Sitzungen im KI-Sitzungen-Widget zeigen“ und „Die Unterhaltung auf dem Telefon zeigen“ in Einstellungen › Allgemein › DeepSeek Harness ein."
     }
   },
   "fr": {
@@ -70,7 +72,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Contexte utilisé",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Les crédits concernent cette session ; l'utilisation du forfait figure dans le widget Quotas IA.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "La conversation est désactivée. Activez-la dans Paramètres › Général › Sessions Kiro › Afficher la conversation sur le téléphone.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "La conversation est désactivée. Activez-la dans Paramètres › Général › OpenCode › Afficher la conversation sur le téléphone."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "La conversation est désactivée. Activez-la dans Paramètres › Général › OpenCode › Afficher la conversation sur le téléphone.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "La conversation est désactivée. Activez « Afficher les sessions DSH dans le widget des sessions IA » et « Afficher la conversation sur le téléphone » dans Paramètres › Général › DeepSeek Harness."
     }
   },
   "es": {
@@ -90,7 +93,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Contexto usado",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Los créditos son de esta sesión; el uso del plan está en el widget de cuotas de IA.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "La conversación está desactivada. Actívala en Ajustes › General › Sesiones de Kiro › Mostrar la conversación en el teléfono.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "La conversación está desactivada. Actívala en Ajustes › General › Sesiones de OpenCode › Mostrar la conversación en el teléfono."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "La conversación está desactivada. Actívala en Ajustes › General › Sesiones de OpenCode › Mostrar la conversación en el teléfono.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "La conversación está desactivada. Activa «Mostrar las sesiones de DSH en el widget de sesiones de IA» y «Mostrar la conversación en el teléfono» en Ajustes › General › DeepSeek Harness."
     }
   },
   "it": {
@@ -110,7 +114,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Contesto usato",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "I crediti sono di questa sessione; l'utilizzo del piano è nel widget delle quote IA.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "La conversazione è disattivata. Attivala in Impostazioni › Generale › Sessioni di Kiro › Mostra la conversazione sul telefono.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "La conversazione è disattivata. Attivala in Impostazioni › Generale › Sessioni di OpenCode › Mostra la conversazione sul telefono."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "La conversazione è disattivata. Attivala in Impostazioni › Generale › Sessioni di OpenCode › Mostra la conversazione sul telefono.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "La conversazione è disattivata. Attiva «Mostra le sessioni DSH nel widget delle sessioni IA» e «Mostra la conversazione sul telefono» in Impostazioni › Generale › DeepSeek Harness."
     }
   },
   "pt": {
@@ -130,7 +135,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Contexto usado",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Os créditos são desta sessão; a utilização do plano está no widget de quotas de IA.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "A conversa está desativada. Ative-a em Definições › Geral › Sessões do Kiro › Mostrar a conversa no telemóvel.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "A conversa está desativada. Ative-a em Definições › Geral › Sessões do OpenCode › Mostrar a conversa no telemóvel."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "A conversa está desativada. Ative-a em Definições › Geral › Sessões do OpenCode › Mostrar a conversa no telemóvel.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "A conversa está desativada. Ative «Mostrar sessões do DSH no widget de sessões de IA» e «Mostrar a conversa no telemóvel» em Definições › Geral › DeepSeek Harness."
     }
   },
   "pt-BR": {
@@ -150,7 +156,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Contexto usado",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Os créditos são desta sessão; o uso do plano está no widget de cotas de IA.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "A conversa está desligada. Ative em Configurações › Geral › Sessões do Kiro › Mostrar a conversa no celular.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "A conversa está desligada. Ative em Configurações › Geral › Sessões do OpenCode › Mostrar a conversa no celular."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "A conversa está desligada. Ative em Configurações › Geral › Sessões do OpenCode › Mostrar a conversa no celular.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "A conversa está desligada. Ative Mostrar sessões do DSH e Mostrar a conversa no telefone em Configurações › Geral › DeepSeek Harness."
     }
   },
   "ro": {
@@ -170,7 +177,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Context folosit",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Creditele sunt pentru această sesiune; utilizarea planului este în widgetul de cote AI.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "Conversația este dezactivată. Activeaz-o în Setări › General › Sesiuni Kiro › Afișează conversația pe telefon.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Conversația este dezactivată. Activeaz-o în Setări › General › Sesiuni OpenCode › Afișează conversația pe telefon."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Conversația este dezactivată. Activeaz-o în Setări › General › Sesiuni OpenCode › Afișează conversația pe telefon.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "Conversația este dezactivată. Activați Arată sesiunile DSH și Arată conversația pe telefon în Setări › General › DeepSeek Harness."
     }
   },
   "nl": {
@@ -190,7 +198,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Gebruikte context",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "De credits gelden voor deze sessie; het gebruik van het abonnement staat in de widget AI-quota.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "Het gesprek is uitgeschakeld. Schakel het in via Instellingen › Algemeen › Kiro-sessies › Het gesprek op de telefoon tonen.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Het gesprek is uitgeschakeld. Schakel het in via Instellingen › Algemeen › OpenCode-sessies › Het gesprek op de telefoon tonen."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Het gesprek is uitgeschakeld. Schakel het in via Instellingen › Algemeen › OpenCode-sessies › Het gesprek op de telefoon tonen.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "Het gesprek is uitgeschakeld. Schakel „DSH-sessies tonen in de widget voor AI-sessies” en „Het gesprek op de telefoon tonen” in via Instellingen › Algemeen › DeepSeek Harness."
     }
   },
   "pl": {
@@ -210,7 +219,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Użyty kontekst",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Kredyty dotyczą tej sesji; wykorzystanie planu jest w widżecie limitów AI.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "Konwersacja jest wyłączona. Włącz ją w Ustawieniach › Ogólne › Sesje Kiro › Pokazuj konwersację na telefonie.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Konwersacja jest wyłączona. Włącz ją w Ustawieniach › Ogólne › Sesje OpenCode › Pokazuj konwersację na telefonie."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Konwersacja jest wyłączona. Włącz ją w Ustawieniach › Ogólne › Sesje OpenCode › Pokazuj konwersację na telefonie.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "Konwersacja jest wyłączona. Włącz „Pokazuj sesje DSH w widżecie sesji AI” i „Pokazuj rozmowę na telefonie” w Ustawieniach › Ogólne › DeepSeek Harness."
     }
   },
   "ru": {
@@ -230,7 +240,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Использовано контекста",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Кредиты относятся к этому сеансу; расход тарифа показан в виджете квот ИИ.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "Переписка выключена. Включите её в Настройки › Общие › Сеансы Kiro › Показывать переписку на телефоне.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Переписка выключена. Включите её в Настройки › Общие › Сеансы OpenCode › Показывать переписку на телефоне."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Переписка выключена. Включите её в Настройки › Общие › Сеансы OpenCode › Показывать переписку на телефоне.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "Переписка выключена. Включите «Показывать сеансы DSH в виджете сеансов ИИ» и «Показывать разговор на телефоне» в Настройки › Общие › DeepSeek Harness."
     }
   },
   "el": {
@@ -250,7 +261,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Χρήση πλαισίου",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Οι πιστώσεις αφορούν αυτή τη συνεδρία· η χρήση του πλάνου βρίσκεται στο widget ορίων AI.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "Η συνομιλία είναι απενεργοποιημένη. Ενεργοποιήστε την στις Ρυθμίσεις › Γενικά › Συνεδρίες Kiro › Εμφάνιση της συνομιλίας στο τηλέφωνο.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Η συνομιλία είναι απενεργοποιημένη. Ενεργοποιήστε την στις Ρυθμίσεις › Γενικά › Συνεδρίες OpenCode › Εμφάνιση της συνομιλίας στο τηλέφωνο."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Η συνομιλία είναι απενεργοποιημένη. Ενεργοποιήστε την στις Ρυθμίσεις › Γενικά › Συνεδρίες OpenCode › Εμφάνιση της συνομιλίας στο τηλέφωνο.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "Η συνομιλία είναι απενεργοποιημένη. Ενεργοποιήστε την επιλογή «Εμφάνιση συνεδριών DSH στο widget συνεδριών AI» και «Εμφάνιση της συνομιλίας στο τηλέφωνο» στις Ρυθμίσεις › Γενικά › DeepSeek Harness."
     }
   },
   "vi": {
@@ -270,7 +282,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Ngữ cảnh đã dùng",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Tín dụng là của phiên này; mức dùng gói nằm trên widget hạn mức AI.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "Cuộc trò chuyện đang tắt. Bật nó trong Thiết lập › Chung › Phiên Kiro › Hiện cuộc trò chuyện trên điện thoại.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Cuộc trò chuyện đang tắt. Bật nó trong Thiết lập › Chung › Phiên OpenCode › Hiện cuộc trò chuyện trên điện thoại."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Cuộc trò chuyện đang tắt. Bật nó trong Thiết lập › Chung › Phiên OpenCode › Hiện cuộc trò chuyện trên điện thoại.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "Cuộc trò chuyện đang tắt. Hãy bật Hiện các phiên DSH và Hiện cuộc trò chuyện trên điện thoại trong Thiết lập › Chung › DeepSeek Harness."
     }
   },
   "zh": {
@@ -290,7 +303,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "已用上下文",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "积分仅针对此会话；套餐用量见 AI 配额小组件。",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "对话已关闭。请在“设置 › 通用 › Kiro 会话 › 在手机上显示对话”中打开。",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "对话已关闭。请在“设置 › 通用 › OpenCode 会话 › 在手机上显示对话”中打开。"
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "对话已关闭。请在“设置 › 通用 › OpenCode 会话 › 在手机上显示对话”中打开。",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "对话已关闭。请在“设置 › 通用 › DeepSeek Harness”中打开“在 AI 会话小组件里显示 DSH 会话”和“在手机上显示对话内容”。"
     }
   },
   "ja": {
@@ -310,7 +324,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "使用中のコンテキスト",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "クレジットはこのセッションのものです。プランの使用量は AI クォータウィジェットにあります。",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "会話はオフです。設定 › 一般 › Kiro のセッション › 会話を電話に表示 で有効にします。",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "会話はオフです。設定 › 一般 › OpenCode のセッション › 会話を電話に表示 で有効にします。"
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "会話はオフです。設定 › 一般 › OpenCode のセッション › 会話を電話に表示 で有効にします。",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "会話はオフです。設定 › 一般 › DeepSeek Harness で「DSH のセッションを AI セッションウィジェットに表示」と「会話をスマートフォンに表示」をオンにしてください。"
     }
   },
   "ko": {
@@ -330,7 +345,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "사용한 컨텍스트",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "크레딧은 이 세션의 것입니다. 요금제 사용량은 AI 할당량 위젯에 있습니다.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "대화가 꺼져 있습니다. 설정 › 일반 › Kiro 세션 › 핸드폰에 대화 표시에서 켜십시오.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "대화가 꺼져 있습니다. 설정 › 일반 › OpenCode 세션 › 핸드폰에 대화 표시에서 켜십시오."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "대화가 꺼져 있습니다. 설정 › 일반 › OpenCode 세션 › 핸드폰에 대화 표시에서 켜십시오.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "대화가 꺼져 있습니다. 설정 › 일반 › DeepSeek Harness에서 ‘DSH 세션을 AI 세션 위젯에 표시’와 ‘대화를 휴대폰에 표시’를 켜세요."
     }
   },
   "id": {
@@ -350,7 +366,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Konteks terpakai",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Kredit ini untuk sesi ini; pemakaian paket ada di widget kuota AI.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "Percakapan dimatikan. Hidupkan di Pengaturan › Umum › Sesi Kiro › Tampilkan percakapan di ponsel.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Percakapan dimatikan. Hidupkan di Pengaturan › Umum › Sesi OpenCode › Tampilkan percakapan di ponsel."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Percakapan dimatikan. Hidupkan di Pengaturan › Umum › Sesi OpenCode › Tampilkan percakapan di ponsel.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "Percakapan dimatikan. Hidupkan “Tampilkan sesi DSH di widget sesi AI” dan “Tampilkan percakapan di ponsel” di Pengaturan › Umum › DeepSeek Harness."
     }
   },
   "th": {
@@ -370,7 +387,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "บริบทที่ใช้",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "เครดิตเป็นของเซสชันนี้ ส่วนการใช้งานแพ็กเกจอยู่ในวิดเจ็ตโควตา AI",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "การสนทนาถูกปิดอยู่ โปรดเปิดใน ตั้งค่า › ทั่วไป › เซสชัน Kiro › แสดงการสนทนาบนโทรศัพท์",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "การสนทนาถูกปิดอยู่ โปรดเปิดใน ตั้งค่า › ทั่วไป › เซสชัน OpenCode › แสดงการสนทนาบนโทรศัพท์"
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "การสนทนาถูกปิดอยู่ โปรดเปิดใน ตั้งค่า › ทั่วไป › เซสชัน OpenCode › แสดงการสนทนาบนโทรศัพท์",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "การสนทนาถูกปิดอยู่ โปรดเปิด “แสดงเซสชัน DSH ในวิดเจ็ตเซสชัน AI” และ “แสดงบทสนทนาบนโทรศัพท์” ใน ตั้งค่า › ทั่วไป › DeepSeek Harness"
     }
   },
   "uk": {
@@ -390,7 +408,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Використано контексту",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Кредити стосуються цього сеансу; використання тарифу показано у віджеті квот ШІ.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "Розмову вимкнено. Увімкніть її в Параметри › Загальні › Сеанси Kiro › Показувати розмову на телефоні.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Розмову вимкнено. Увімкніть її в Параметри › Загальні › Сеанси OpenCode › Показувати розмову на телефоні."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Розмову вимкнено. Увімкніть її в Параметри › Загальні › Сеанси OpenCode › Показувати розмову на телефоні.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "Розмову вимкнено. Увімкніть «Показувати сеанси DSH у віджеті сеансів ШІ» та «Показувати розмову на телефоні» в Параметри › Загальні › DeepSeek Harness."
     }
   },
   "hi": {
@@ -410,7 +429,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "इस्तेमाल हुआ संदर्भ",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "क्रेडिट इस सत्र के हैं; प्लान का उपयोग AI कोटा विजेट पर है।",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "बातचीत बंद है। इसे सेटिंग्स › सामान्य › Kiro सत्र › फ़ोन पर बातचीत दिखाएँ में चालू करें।",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "बातचीत बंद है। इसे सेटिंग्स › सामान्य › OpenCode सत्र › फ़ोन पर बातचीत दिखाएँ में चालू करें।"
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "बातचीत बंद है। इसे सेटिंग्स › सामान्य › OpenCode सत्र › फ़ोन पर बातचीत दिखाएँ में चालू करें।",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "बातचीत बंद है। सेटिंग्स › सामान्य › DeepSeek Harness में “DSH सत्र AI सत्र विजेट में दिखाएँ” और “बातचीत फ़ोन पर दिखाएँ” चालू करें।"
     }
   },
   "cs": {
@@ -430,7 +450,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "Využitý kontext",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "Kredity patří k této relaci; využití tarifu je ve widgetu kvót AI.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "Konverzace je vypnutá. Zapněte ji v Nastavení › Obecné › Relace Kiro › Zobrazit konverzaci na telefonu.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Konverzace je vypnutá. Zapněte ji v Nastavení › Obecné › Relace OpenCode › Zobrazit konverzaci na telefonu."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "Konverzace je vypnutá. Zapněte ji v Nastavení › Obecné › Relace OpenCode › Zobrazit konverzaci na telefonu.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "Konverzace je vypnutá. Zapněte „Zobrazovat relace DSH v widgetu relací AI“ a „Zobrazovat konverzaci na telefonu“ v Nastavení › Obecné › DeepSeek Harness."
     }
   },
   "ar": {
@@ -450,7 +471,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "السياق المستخدم",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "الأرصدة لهذه الجلسة؛ استخدام الخطة موجود في أداة حصص الذكاء الاصطناعي.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "المحادثة مغلقة. قم بتفعيلها في الإعدادات › عام › جلسات Kiro › إظهار المحادثة على الهاتف.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "المحادثة مغلقة. قم بتفعيلها في الإعدادات › عام › جلسات OpenCode › إظهار المحادثة على الهاتف."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "المحادثة مغلقة. قم بتفعيلها في الإعدادات › عام › جلسات OpenCode › إظهار المحادثة على الهاتف.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "المحادثة مغلقة. فعّل «إظهار جلسات DSH في واجهة جلسات الذكاء الاصطناعي» و«إظهار المحادثة على الهاتف» في الإعدادات › عام › DeepSeek Harness."
     }
   },
   "zh-Hant": {
@@ -470,7 +492,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "已用內容脈絡",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "點數僅屬於此工作階段；方案用量請見 AI 配額小工具。",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "對話功能已關閉。請到「設定 › 一般 › Kiro 工作階段 › 在手機上顯示對話」開啟。",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "對話功能已關閉。請到「設定 › 一般 › OpenCode 工作階段 › 在手機上顯示對話」開啟。"
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "對話功能已關閉。請到「設定 › 一般 › OpenCode 工作階段 › 在手機上顯示對話」開啟。",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "對話功能已關閉。請到「設定 › 一般 › DeepSeek Harness」開啟「在 AI 工作階段小工具中顯示 DSH 工作階段」和「在手機上顯示對話內容」。"
     }
   },
   "fa": {
@@ -490,7 +513,8 @@ window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData
       "Context used": "زمینهٔ مصرف‌شده",
       "Credits are for this session; the plan's usage is on the AI quotas widget.": "اعتبارها مربوط به همین جلسه است؛ مصرف طرح در ابزارک سهمیهٔ هوش مصنوعی است.",
       "The conversation is off. Turn it on in Settings › General › Kiro sessions › Show the conversation on the phone.": "گفتگو خاموش است. آن را در تنظیمات › عمومی › جلسه‌های Kiro › نمایش گفتگو روی گوشی روشن کنید.",
-      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "گفتگو خاموش است. آن را در تنظیمات › عمومی › جلسه‌های OpenCode › نمایش گفتگو روی گوشی روشن کنید."
+      "The conversation is off. Turn it on in Settings › General › OpenCode › Show the conversation on the phone.": "گفتگو خاموش است. آن را در تنظیمات › عمومی › جلسه‌های OpenCode › نمایش گفتگو روی گوشی روشن کنید.",
+      "The conversation is off. Turn on Show DSH sessions and Show the conversation on the phone in Settings › General › DeepSeek Harness.": "گفتگو خاموش است. «نمایش نشست‌های DSH در ویجت نشست‌های هوش مصنوعی» و «نمایش گفت‌وگو روی گوشی» را در تنظیمات › عمومی › DeepSeek Harness روشن کنید."
     }
   }
 }));

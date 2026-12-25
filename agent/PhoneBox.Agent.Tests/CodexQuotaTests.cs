@@ -176,16 +176,16 @@ public sealed class CodexQuotaTests : IDisposable
         Assert.Equal(12, Codex(agent).Limits.Single(l => l.Label == "5-hour").Percent);
         Assert.Null(Codex(agent).Error); // and the default card doesn't carry another profile's failure
 
-        // each home keeps its own schedule: the failed one is retried after its back-off, the good one after 3 minutes
+        // each home keeps its own schedule: neither is asked again before the 3-minute interval, then both are due
         await agent.ExtraCodexLiveTickAsync(() => "codex", Read, 1_000_000 + 60_000, default);
         Assert.Equal(2, asked.Count);
         await agent.ExtraCodexLiveTickAsync(() => "codex", Read, 1_000_000 + QuotaMonitor.CodexLiveBackoffMs(1), default);
-        Assert.Equal([workHome, brokenHome, brokenHome], asked);
+        Assert.Equal(2, asked.Count);
         await agent.ExtraCodexLiveTickAsync(() => "codex", Read, 1_000_000 + QuotaMonitor.CodexLiveIntervalMs, default);
-        Assert.Equal([workHome, brokenHome, brokenHome, workHome], asked);
+        Assert.Equal([workHome, brokenHome, workHome, brokenHome], asked);
         // a refresh from the phone re-reads every home at once, back-off or not
         await agent.ExtraCodexLiveTickAsync(() => "codex", Read, 1_000_000 + QuotaMonitor.CodexLiveIntervalMs, default, woken: true);
-        Assert.Equal([workHome, brokenHome, brokenHome, workHome, workHome, brokenHome], asked);
+        Assert.Equal([workHome, brokenHome, workHome, brokenHome, workHome, brokenHome], asked);
 
         // a home removed after a good reading doesn't keep showing that reading
         Directory.Delete(workHome, true);
@@ -260,5 +260,52 @@ public sealed class CodexQuotaTests : IDisposable
         using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             agent.CodexTick();
         Assert.Equal(12, Codex(agent).Limits[0].Percent);
+    }
+
+    [Fact]
+    public async Task AnExtraHomeWaitsTheConfiguredCliIntervalAfterAGoodReading()
+    {
+        var path = Path.Combine(_homes, "interval-config.json");
+        File.WriteAllText(path, """{"codexBar":{"codexLiveQuota":true,"cliIntervalMinutes":5,"providers":["codex"]},"pages":[{"id":"p","title":"P","enabled":true,"widgets":[{"id":"q","type":"quotas","x":0,"y":0,"w":12,"h":6,"options":{"providers":["codex"]}}]}]}""");
+        var agent = new QuotaMonitor(new ConfigStore(path), NullLogger<QuotaMonitor>.Instance) { CodexSessionsRoot = _root };
+        var workHome = Home("work", null);
+        agent.ExtraCodexTick([new() { Label = "work", Dir = workHome }]);
+        var asked = 0;
+        Task<QuotaProvider> Read(System.Diagnostics.ProcessStartInfo start, CancellationToken ct)
+        {
+            asked++;
+            return Task.FromResult(new QuotaProvider("codex", "Codex", "Pro", [new("5-hour", 40, null, 18000, "normal")], null,
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), null, Source: "codex-app-server"));
+        }
+
+        await agent.ExtraCodexLiveTickAsync(() => "codex", Read, 1_000_000, default);
+        Assert.Equal(1, asked);
+        await agent.ExtraCodexLiveTickAsync(() => "codex", Read, 1_000_000 + QuotaMonitor.CodexLiveIntervalMs, default);
+        Assert.Equal(1, asked); // 3 minutes is too soon when the interval is 5
+        await agent.ExtraCodexLiveTickAsync(() => "codex", Read, 1_000_000 + 5 * 60_000, default);
+        Assert.Equal(2, asked);
+    }
+
+    [Fact]
+    public async Task AnExtraHomeFollowsAShorterCliIntervalWithoutWaitingOutTheOldDeadline()
+    {
+        var path = Path.Combine(_homes, "interval-change.json");
+        File.WriteAllText(path, """{"codexBar":{"codexLiveQuota":true,"cliIntervalMinutes":10,"providers":["codex"]},"pages":[{"id":"p","title":"P","enabled":true,"widgets":[{"id":"q","type":"quotas","x":0,"y":0,"w":12,"h":6,"options":{"providers":["codex"]}}]}]}""");
+        var agent = new QuotaMonitor(new ConfigStore(path), NullLogger<QuotaMonitor>.Instance) { CodexSessionsRoot = _root };
+        agent.ExtraCodexTick([new() { Label = "work", Dir = Home("work", null) }]);
+        var asked = 0;
+        Task<QuotaProvider> Read(System.Diagnostics.ProcessStartInfo start, CancellationToken ct)
+        {
+            asked++;
+            return Task.FromResult(new QuotaProvider("codex", "Codex", "Pro", [new("5-hour", 40, null, 18000, "normal")], null,
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), null, Source: "codex-app-server"));
+        }
+
+        await agent.ExtraCodexLiveTickAsync(() => "codex", Read, 1_000_000, default);
+        Assert.Equal(1, asked);
+        File.WriteAllText(path, """{"codexBar":{"codexLiveQuota":true,"cliIntervalMinutes":3,"providers":["codex"]},"pages":[{"id":"p","title":"P","enabled":true,"widgets":[{"id":"q","type":"quotas","x":0,"y":0,"w":12,"h":6,"options":{"providers":["codex"]}}]}]}""");
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddSeconds(5)); // two writes within one clock step look unchanged
+        await agent.ExtraCodexLiveTickAsync(() => "codex", Read, 1_000_000 + 3 * 60_000, default);
+        Assert.Equal(2, asked);
     }
 }

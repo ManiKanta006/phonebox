@@ -340,7 +340,7 @@ public sealed class AgentConfig
         // ProgressDetail rides too: the row's own step rendering is the phone's choice to draw, but the phone can
         // only draw what it is told (an older agent that sends no field reads as off on the phone).
         // ShowUsage lets an already-open details panel clear its cached usage as soon as the switch is off.
-        workBuddy = new { WorkBuddy.PhoneApprovals, WorkBuddy.Sessions, WorkBuddy.OnlyWhenAway, WorkBuddy.ShowProgress, WorkBuddy.ShowUsage, WorkBuddy.ShareSessionTitles, WorkBuddy.AlwaysCountdownSec, ProgressDetail = WorkBuddy.ProgressDetail.ToString().ToLowerInvariant() },
+        workBuddy = new { WorkBuddy.PhoneApprovals, WorkBuddy.Sessions, WorkBuddy.OnlyWhenAway, WorkBuddy.ShowProgress, WorkBuddy.ShowToday, WorkBuddy.ShowUsage, WorkBuddy.ShareSessionTitles, WorkBuddy.AlwaysCountdownSec, ProgressDetail = WorkBuddy.ProgressDetail.ToString().ToLowerInvariant() },
         // the bridge switches: the phone's Phone bridge screen follows them (nothing here is a secret). "supported" is what the
         // panel's Phone bridge button waits for: on Windows and Linux there is no bridge, and the screen could only say so.
         bridge = new { Bridge.Clipboard, Bridge.Notifications, Bridge.CopyCodes, supported = bridgeExists ?? BridgeConfig.PlatformHasBridge },
@@ -889,6 +889,9 @@ public sealed class DisplayConfig
     public bool ProximityWake { get; set; } = true;
     /// <summary>OLED burn-in protection: every 2 minutes the panel moves by a few pixels and the night clock drifts.</summary>
     public bool PixelShift { get; set; }
+    /// <summary>For LCD screens: the pixel shift, and the open page's widgets swap their places left to right every ten minutes.</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool LcdRetention { get; set; }
     /// <summary>Maximum offset of the widgets on either axis in CSS pixels: 2 (default), 4 or 8.</summary>
     [JsonConverter(typeof(PixelShiftDistanceJsonConverter))]
     public int PixelShiftDistance { get; set; } = 2;
@@ -1352,6 +1355,15 @@ public sealed class WorkBuddyConfig
     // config (and so the previous value of this switch) in force
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool ShowProgress { get; set; }
+    /// <summary>Show the "today" card on the phone: what WorkBuddy finished, touched and wrote since local
+    /// midnight, plus how many chats are working right now. Off by default — the card says what someone's
+    /// work produced, and that stays here until you ask for it (like the sessions and progress above).
+    /// It needs <see cref="Sessions"/> too: the card is drawn beside the session list, and without rows
+    /// the day's totals are not read.</summary>
+    // a hand-edited "showToday": 0 must read as off rather than fail the whole file, which would leave the
+    // previous config (and so the previous value of this switch) in force
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool ShowToday { get; set; }
     /// <summary>Show what one WorkBuddy task's model calls cost on the phone: today's and this
     /// month's tokens and credit, plus the models that answered in that task. Read from the
     /// selected task's own transcript — the <c>.jsonl</c> file whose name is the session id,
@@ -1434,6 +1446,9 @@ public sealed class DshConfig
     /// <summary>Show the title DSH drew from the first prompt on the phone (off by default, only with Sessions on).</summary>
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool ShareSessionTitles { get; set; }
+    /// <summary>Let the phone read the recent messages and steps of a DSH session (off by default, only with Sessions on).</summary>
+    [JsonConverter(typeof(OptInBoolJsonConverter))]
+    public bool ShareConversation { get; set; }
     /// <summary>Where DSH keeps its home (its profiles and its <c>sessions</c> folder are read from there). Empty means DSH_HOME, else ~/.dsh.</summary>
     [JsonConverter(typeof(LenientStringJsonConverter))]
     public string? Home { get; set; }
@@ -1753,7 +1768,7 @@ public sealed class RuleConfig : RuleCondition
     [JsonIgnore]
     public string? LoadProblem { get; set; }
 
-    public static readonly string[] Triggers = ["session-waiting", "session-busy", "session-ended", "media-playing", "process-running", "app-in-front", "mic-in-use", "camera-in-use", "obs-live", "calendar-event", "calendar-soon",
+    public static readonly string[] Triggers = ["session-waiting", "session-busy", "session-ended", "media-playing", "media-title", "process-running", "app-in-front", "title-in-front", "url-in-front", "mic-in-use", "camera-in-use", "obs-live", "calendar-event", "calendar-soon",
         "cpu-above", "cpu-temp-above", "phone-battery-temp-above", "phone-battery-below", "phone-battery-above", "idle", "time", "push", "quota-above", "quota-below", "quota-error", "quota-stale", "review-requested", "ci-failed", "battery-low", "ping-high", "website-down", "trello-due", "mail-unread", "always", "discord-joined", "discord-left"];
     public static readonly string[] Actions = ["goto", "notify", "push", "shortcut", "night"];
 }
@@ -2782,6 +2797,7 @@ public sealed partial class ConfigStore(string path)
         c.CodexBar.Providers = (c.CodexBar.Providers ?? []).Where(p => p is "claude" or "codex" or "antigravity" or "grok" or "ollama" or "vibe" or "opencode" or "opencodego" or "zai" or "minimax" or "kimi" or "stepfun" or "nan" or "commandcode" or "cline" or "kiro" or "copilot" or "kilo").Distinct().ToArray();
         c.CodexBar.PageSize = Math.Clamp(c.CodexBar.PageSize, 0, 6);
         c.CodexBar.RotateInterval = Math.Clamp(c.CodexBar.RotateInterval, 2, 300);
+        c.CodexBar.CliIntervalMinutes = Math.Clamp(c.CodexBar.CliIntervalMinutes, 3, 60);
         // the same rules as claude.extraCredentialDirs, and never ~/.codex itself: it is read already
         var defaultCodex = ClaudeCredentialDir.KeyOf(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex"));
         c.CodexBar.ExtraCodexHomes = (c.CodexBar.ExtraCodexHomes ?? [])
@@ -3446,6 +3462,7 @@ public sealed partial class ConfigStore(string path)
             var reservedWidgets = ReserveLayoutIds(supportedWidgets, w => w.Id, w => w.Type, widgetIds);
             foreach (var w in supportedWidgets)
             {
+                MicrosoftTodo.RemoveTrelloOpen(w);
                 w.Appearance?.Normalize(widget: true);
                 if (w.LandscapeHidden != true) w.LandscapeHidden = null;
                 var (minW, minH) = Catalog.MinSize(w.Type);
@@ -4156,6 +4173,8 @@ public sealed class CodexBarConfig
     public int RotateInterval { get; set; } = 8;
     /// <summary>Opt-in: poll live Codex quotas through the local Codex CLI app-server (off by default).</summary>
     public bool CodexLiveQuota { get; set; }
+    /// <summary>How often the Codex CLI and the Grok CLI are asked for quotas, in minutes. Stays on this computer.</summary>
+    public int CliIntervalMinutes { get; set; } = 3;
     /// <summary>Opt-in: read a Grok Build sign-in with <c>grok usage --json</c> (off by default). A live xAI token still uses the billing host.</summary>
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool GrokCliQuota { get; set; }
@@ -4163,8 +4182,8 @@ public sealed class CodexBarConfig
     /// with its label. Paths stay on this computer; the phone only sees the labels.</summary>
     public ClaudeCredentialDir[] ExtraCodexHomes { get; set; } = [];
 
-    /// <summary>Every field but the folders of <see cref="ExtraCodexHomes"/>: a new field goes here too, unless it must stay on
-    /// this computer (a test checks that nothing else is left out).</summary>
+    /// <summary>Every field but the folders of <see cref="ExtraCodexHomes"/> and the CLI poll interval: a new field goes
+    /// here too, unless it must stay on this computer (a test checks that nothing else is left out).</summary>
     public object ForPhone() => new { Providers, Rotate, PageSize, RotateInterval, CodexLiveQuota, GrokCliQuota };
 }
 

@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>Το {0} είναι συνδεδεμένο μέσω USB και περιμένει να το εμπιστευτείτε. Κάντε κλικ για να ανοίξουν οι ρυθμίσεις.</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>Το PhoneBox δεν μπόρεσε να ανοίξει τον πίνακα στο τηλέφωνο. Ελέγξτε ότι το τηλέφωνο είναι ακόμη συνδεδεμένο και δοκιμάστε ξανά.</value>
+    </data>
 </root>

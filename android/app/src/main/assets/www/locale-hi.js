@@ -8,6 +8,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.approvals.dshSessions": "DSH सत्र AI सत्र विजेट में दिखाएँ",
       "s.approvals.dshTitles": "DSH सत्र शीर्षक फ़ोन पर दिखाएँ (DSH इन्हें आपके पहले संकेत से बनाता है)",
       "s.approvals.dshHome": "DSH होम फ़ोल्डर (खाली = DSH_HOME, अन्यथा ~/.dsh)",
+      "s.approvals.dshConversation": "बातचीत फ़ोन पर दिखाएँ (सत्र लॉग में आपके संकेत और उत्तर होते हैं)",
       "s.ap.widgetSettingsTab": "सेटिंग्स",
       "s.ap.widgetAppearanceTab": "रूप",
       "s.ap.useGlobalFill": "वैश्विक विजेट भरण का उपयोग करें",

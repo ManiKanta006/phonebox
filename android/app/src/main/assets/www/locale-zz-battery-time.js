@@ -1,0 +1,28 @@
+// Phone battery widget: the time left, or until the battery is full (#644).
+window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData || {}, {
+  "en": { "strings": {"w.battery.wait": "calculating…", "w.battery.left": "≈ {dur} left", "w.battery.full": "full in ≈ {dur}", "w.battery.drain": "still losing: ≈ {dur} left"} },
+  "tr": { "strings": {"w.battery.wait": "hesaplanıyor…", "w.battery.left": "≈ {dur} kaldı", "w.battery.full": "≈ {dur} sonra dolu", "w.battery.drain": "yine de azalıyor: ≈ {dur} kaldı"} },
+  "de": { "strings": {"w.battery.wait": "wird berechnet…", "w.battery.left": "noch ≈ {dur}", "w.battery.full": "voll in ≈ {dur}", "w.battery.drain": "entlädt trotzdem: noch ≈ {dur}"} },
+  "fr": { "strings": {"w.battery.wait": "calcul en cours…", "w.battery.left": "≈ {dur} restantes", "w.battery.full": "pleine dans ≈ {dur}", "w.battery.drain": "se décharge quand même : ≈ {dur} restantes"} },
+  "es": { "strings": {"w.battery.wait": "calculando…", "w.battery.left": "quedan ≈ {dur}", "w.battery.full": "llena en ≈ {dur}", "w.battery.drain": "aun así se descarga: quedan ≈ {dur}"} },
+  "it": { "strings": {"w.battery.wait": "calcolo in corso…", "w.battery.left": "≈ {dur} rimanenti", "w.battery.full": "carica tra ≈ {dur}", "w.battery.drain": "si scarica comunque: ≈ {dur} rimanenti"} },
+  "pt": { "strings": {"w.battery.wait": "a calcular…", "w.battery.left": "restam ≈ {dur}", "w.battery.full": "cheia em ≈ {dur}", "w.battery.drain": "mesmo assim descarrega: restam ≈ {dur}"} },
+  "pt-BR": { "strings": {"w.battery.wait": "calculando…", "w.battery.left": "restam ≈ {dur}", "w.battery.full": "cheia em ≈ {dur}", "w.battery.drain": "mesmo assim descarrega: restam ≈ {dur}"} },
+  "ro": { "strings": {"w.battery.wait": "se calculează…", "w.battery.left": "au rămas ≈ {dur}", "w.battery.full": "plină în ≈ {dur}", "w.battery.drain": "tot se descarcă: au rămas ≈ {dur}"} },
+  "nl": { "strings": {"w.battery.wait": "berekenen…", "w.battery.left": "nog ≈ {dur}", "w.battery.full": "vol over ≈ {dur}", "w.battery.drain": "loopt toch leeg: nog ≈ {dur}"} },
+  "pl": { "strings": {"w.battery.wait": "obliczanie…", "w.battery.left": "pozostało ≈ {dur}", "w.battery.full": "pełna za ≈ {dur}", "w.battery.drain": "mimo to się rozładowuje: pozostało ≈ {dur}"} },
+  "ru": { "strings": {"w.battery.wait": "вычисляется…", "w.battery.left": "осталось ≈ {dur}", "w.battery.full": "полная через ≈ {dur}", "w.battery.drain": "всё равно разряжается: осталось ≈ {dur}"} },
+  "el": { "strings": {"w.battery.wait": "υπολογισμός…", "w.battery.left": "απομένουν ≈ {dur}", "w.battery.full": "πλήρης σε ≈ {dur}", "w.battery.drain": "συνεχίζει να αδειάζει: απομένουν ≈ {dur}"} },
+  "vi": { "strings": {"w.battery.wait": "đang tính…", "w.battery.left": "còn ≈ {dur}", "w.battery.full": "đầy sau ≈ {dur}", "w.battery.drain": "vẫn tụt pin: còn ≈ {dur}"} },
+  "zh": { "strings": {"w.battery.wait": "正在计算…", "w.battery.left": "剩余约 {dur}", "w.battery.full": "约 {dur}后充满", "w.battery.drain": "仍在掉电：剩余约 {dur}"} },
+  "zh-Hant": { "strings": {"w.battery.wait": "正在計算…", "w.battery.left": "剩餘約 {dur}", "w.battery.full": "約 {dur}後充滿", "w.battery.drain": "仍在掉電：剩餘約 {dur}"} },
+  "ja": { "strings": {"w.battery.wait": "計算中…", "w.battery.left": "残り約 {dur}", "w.battery.full": "約 {dur}で満充電", "w.battery.drain": "充電中も減少：残り約 {dur}"} },
+  "ko": { "strings": {"w.battery.wait": "계산 중…", "w.battery.left": "약 {dur} 남음", "w.battery.full": "약 {dur} 후 완충", "w.battery.drain": "충전 중에도 감소: 약 {dur} 남음"} },
+  "id": { "strings": {"w.battery.wait": "menghitung…", "w.battery.left": "sisa ≈ {dur}", "w.battery.full": "penuh dalam ≈ {dur}", "w.battery.drain": "tetap berkurang: sisa ≈ {dur}"} },
+  "th": { "strings": {"w.battery.wait": "กำลังคำนวณ…", "w.battery.left": "เหลือ ≈ {dur}", "w.battery.full": "เต็มในอีก ≈ {dur}", "w.battery.drain": "แบตยังลดลง: เหลือ ≈ {dur}"} },
+  "uk": { "strings": {"w.battery.wait": "обчислюється…", "w.battery.left": "залишилося ≈ {dur}", "w.battery.full": "повна через ≈ {dur}", "w.battery.drain": "усе одно розряджається: залишилося ≈ {dur}"} },
+  "hi": { "strings": {"w.battery.wait": "गणना हो रही है…", "w.battery.left": "≈ {dur} बाकी", "w.battery.full": "≈ {dur} में पूरी चार्ज", "w.battery.drain": "फिर भी घट रही है: ≈ {dur} बाकी"} },
+  "cs": { "strings": {"w.battery.wait": "počítá se…", "w.battery.left": "zbývá ≈ {dur}", "w.battery.full": "plná za ≈ {dur}", "w.battery.drain": "přesto se vybíjí: zbývá ≈ {dur}"} },
+  "ar": { "strings": {"w.battery.wait": "جارٍ الحساب…", "w.battery.left": "يتبقى ≈ {dur}", "w.battery.full": "تمتلئ خلال ≈ {dur}", "w.battery.drain": "ما زالت تنخفض: يتبقى ≈ {dur}"} },
+  "fa": { "strings": {"w.battery.wait": "در حال محاسبه…", "w.battery.left": "≈ {dur} مانده", "w.battery.full": "پر شدن تا ≈ {dur}", "w.battery.drain": "همچنان کم می‌شود: ≈ {dur} مانده"} }
+}));

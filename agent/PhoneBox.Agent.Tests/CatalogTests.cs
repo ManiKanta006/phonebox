@@ -44,6 +44,13 @@ public class CatalogTests
         Assert.Equal((2, 3), Catalog.MinSize("numpad"));
     }
 
+    [Fact]
+    public void AiQuotasCanShrinkToTwoByTwoAndCodexBarKeepsItsMinimum()
+    {
+        Assert.Equal((2, 2), Catalog.MinSize("quotas"));
+        Assert.Equal((4, 3), Catalog.MinSize("codexbar"));
+    }
+
     [Theory]
     [InlineData("www/widgets/numpad/widget.js")]
     [InlineData("www/widgets/numpad/widget.css")]

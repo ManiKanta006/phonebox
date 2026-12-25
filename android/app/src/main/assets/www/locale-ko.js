@@ -8,6 +8,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.approvals.dshSessions": "DSH 세션을 AI 세션 위젯에 표시",
       "s.approvals.dshTitles": "DSH 세션 제목을 핸드폰에 표시(DSH가 첫 프롬프트로 만듭니다)",
       "s.approvals.dshHome": "DSH 홈 폴더(비우면 DSH_HOME, 아니면 ~/.dsh)",
+      "s.approvals.dshConversation": "대화를 휴대폰에 표시(세션 로그에 프롬프트와 응답이 들어 있습니다)",
       "s.ap.widgetSettingsTab": "설정",
       "s.ap.widgetAppearanceTab": "모양",
       "s.ap.useGlobalFill": "전역 위젯 채우기 사용",

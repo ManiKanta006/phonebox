@@ -36,7 +36,8 @@ Windows, Linux și macOS. Fără root, fără cont PhoneBox și fără serviciu 
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>Încearcă demo-ul interactiv</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Descarcă</b></a> ·
+  <a href="#windows-installer"><b>Descarcă pentru Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>Toate descărcările</b></a> ·
   <a href="#pornire-rapidă"><b>Pornire rapidă</b></a>
 </p>
 
@@ -81,6 +82,24 @@ cablu de date și depanarea USB; asocierea prin Wi-Fi funcționează fără ele.
 să instalezi mediul de rulare.
 
 ### 1. Instalează agentul desktop
+
+<a id="windows-installer"></a>
+
+#### Program de instalare pentru Windows
+
+Pentru **Windows 10/11 x64**, fără terminal:
+
+1. Deschide [ultima versiune](https://github.com/ersinkoc/phonebox/releases/latest) și, la **Assets**, descarcă `PhoneBox-<version>-win-x64-setup.exe`.
+2. Rulează-l. Nu are nevoie de drepturi de administrator. La final, lasă bifat **Start PhoneBox now**.
+3. Dă dublu clic pe pictograma PhoneBox de lângă ceas pentru a deschide setările (implicit <http://127.0.0.1:8765>).
+
+> **Windows poate afișa un avertisment:** programul de instalare nu este încă semnat, așa că SmartScreen te poate avertiza. Dacă l-ai descărcat de pe pagina de versiuni a acestui depozit, alege **Mai multe informații → Se execută oricum** (*More info → Run anyway*). Dacă îl blochează Smart App Control, această opțiune nu există: păstrează protecția activată și vezi [avertismentele de instalare](SETUP.md#quick-start).
+
+Programul de instalare nu include adb, necesar pentru conexiunea **USB**: rulează `winget install Google.PlatformTools` într-un terminal sau folosește scriptul de instalare de mai jos, care se oferă să îl instaleze. Prin **Wi-Fi** nu ai nevoie de adb.
+
+Programul de instalare nu instalează nici aplicația pe telefon: cu telefonul conectat prin USB, alege **General → Instalează aplicația pe telefon** în setări.
+
+#### Script de instalare
 
 **Windows 10/11 x64 sau Windows 11 ARM64** — lipește într-o fereastră PowerShell obișnuită:
 

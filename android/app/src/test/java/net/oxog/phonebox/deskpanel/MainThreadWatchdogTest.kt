@@ -41,6 +41,18 @@ class MainThreadWatchdogTest {
     }
 
     @Test
+    fun aPauseInTheTicksIsNoStallOnceRearmed() {
+        dog.tick(); mainThreadRuns()
+        clock += 10 * 60_000 // the panel was in the background: no ticks, and no beats either
+        dog.rearm()
+        dog.tick()
+        assertTrue(reports.isEmpty())
+        mainThreadRuns()
+        repeat(3) { clock += 5_000; dog.tick(); mainThreadRuns() }
+        assertTrue(reports.isEmpty())
+    }
+
+    @Test
     fun theStackNamesTheThreadAndItsFrames() {
         val text = MainThreadWatchdog.stack(Thread.currentThread(), max = 3)
         assertTrue(text.startsWith(Thread.currentThread().name))

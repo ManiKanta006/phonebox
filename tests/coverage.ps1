@@ -74,33 +74,39 @@ function Gate([string]$name, [string]$kind, [string]$file, [int]$threshold) {
 # --- agent: the C# suite ---------------------------------------------------------------
 if (Want 'agent') {
   $dir = Join-Path $out 'agent'
+  $testsFailed = $false
   if (-not $SkipTests) {
     New-Item -ItemType Directory -Force $dir | Out-Null
     Get-ChildItem $dir -Recurse -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+    # the only run of these tests on CI's win-x64 job: a test that hangs is stopped and named, as in the other jobs
     dotnet test agent/PhoneBox.Agent.Tests --nologo -v q --collect:"XPlat Code Coverage" `
-      --settings tests/agent/coverage.runsettings --results-directory $dir
-    if ($LASTEXITCODE -ne 0) { Write-Host "FAIL agent: dotnet test failed"; $results['agent'] = 'FAIL (tests)' }
+      --blame-hang-timeout 5m --blame-hang-dump-type none --settings tests/agent/coverage.runsettings --results-directory $dir
+    if ($LASTEXITCODE -ne 0) { Write-Host "FAIL agent: dotnet test failed"; $testsFailed = $true }
   }
   $xml = Get-ChildItem $dir -Recurse -Filter coverage.cobertura.xml -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($xml) {
     $flat = Join-Path $dir 'coverage.cobertura.xml'
     if ($xml.FullName -ne $flat) { Copy-Item $xml.FullName $flat -Force }
     Gate 'agent' 'cobertura' $flat $AgentThreshold
-  }
+  } else { $results['agent'] = 'FAIL (no report)' }
+  # a failed test fails the gate even when the lines reached still meet the threshold (Gate sets the result)
+  if ($testsFailed) { $results['agent'] = 'FAIL (tests)' }
 }
 
 # --- android: the JVM unit tests -------------------------------------------------------
 if (Want 'android') {
   $dir = Join-Path $out 'android'
+  $testsFailed = $false
   New-Item -ItemType Directory -Force $dir | Out-Null
   if (-not $SkipTests) {
     Push-Location android
     try { & .\gradlew.bat :app:jacocoDebugUnitTestReport --no-daemon --console=plain --max-workers=2 }
     finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { Write-Host "FAIL android: gradle failed"; $results['android'] = 'FAIL (tests)' }
+    if ($LASTEXITCODE -ne 0) { Write-Host "FAIL android: gradle failed"; $testsFailed = $true }
     Copy-Item android/app/build/reports/jacoco/jacocoDebugUnitTestReport.xml $dir -Force -ErrorAction SilentlyContinue
   }
   Gate 'android' 'jacoco' (Join-Path $dir 'jacocoDebugUnitTestReport.xml') $AndroidThreshold
+  if ($testsFailed) { $results['android'] = 'FAIL (tests)' }
 }
 
 # --- python: the tools/ scripts that run on this OS -------------------------------------

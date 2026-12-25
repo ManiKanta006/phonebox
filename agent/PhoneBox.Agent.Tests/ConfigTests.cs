@@ -240,7 +240,21 @@ public class ConfigTests
         var all = new JsonSerializerOptions(ConfigStore.WriteOpts) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.Never };
         var full = JsonSerializer.SerializeToElement(new CodexBarConfig(), all).EnumerateObject().Select(p => p.Name);
         var phone = JsonSerializer.SerializeToElement(new CodexBarConfig().ForPhone(), all).EnumerateObject().Select(p => p.Name);
-        Assert.Equal(full.Where(n => n != "extraCodexHomes").Order(), phone.Order());
+        Assert.Equal(full.Where(n => n is not "extraCodexHomes" and not "cliIntervalMinutes").Order(), phone.Order());
+        Assert.False(JsonSerializer.SerializeToElement(c.ToPublic(), ConfigStore.WriteOpts).GetProperty("codexBar").TryGetProperty("cliIntervalMinutes", out _));
+    }
+
+    [Fact]
+    public void CliQuotaIntervalDefaultsToThreeMinutesAndClampsToThreeThroughSixty()
+    {
+        var fresh = Load("{}");
+        Assert.Equal(3, fresh.CodexBar.CliIntervalMinutes);
+
+        var low = Load("""{"codexBar":{"cliIntervalMinutes":1}}""");
+        Assert.Equal(3, low.CodexBar.CliIntervalMinutes);
+
+        var high = Load("""{"codexBar":{"cliIntervalMinutes":99}}""");
+        Assert.Equal(60, high.CodexBar.CliIntervalMinutes);
     }
 
     [Fact(DisplayName = "A batteries section that is not an object reads as the defaults, and the rest still loads")]
@@ -468,6 +482,9 @@ public class ConfigTests
         Assert.Equal(1440, Load("""{ "display": { "pixelShift": true, "idleDimMin": 99999 } }""").Display.IdleDimMin);
         Assert.Equal(0, Load("""{ "display": { "idleDimMin": -5 } }""").Display.IdleDimMin);
         Assert.True(Load("""{ "display": { "pixelShift": true } }""").Display.PixelShift);
+        Assert.False(Load("{}").Display.LcdRetention);
+        Assert.True(Load("""{ "display": { "lcdRetention": true } }""").Display.LcdRetention);
+        Assert.False(Load("""{ "display": { "lcdRetention": "true" } }""").Display.LcdRetention);
     }
 
     [Fact]

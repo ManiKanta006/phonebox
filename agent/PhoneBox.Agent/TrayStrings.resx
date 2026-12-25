@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>{0} is plugged in over USB and waits for you to trust it. Click to open Settings.</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>PhoneBox couldn't open the panel on the phone. Check that the phone is still connected, then try again.</value>
+    </data>
 </root>

@@ -8,6 +8,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.approvals.dshSessions": "在 AI 工作階段小工具中顯示 DSH 工作階段",
       "s.approvals.dshTitles": "在手機上顯示 DSH 工作階段標題（DSH 以你的第一個提示產生）",
       "s.approvals.dshHome": "DSH 主資料夾（留空則用 DSH_HOME，否則 ~/.dsh）",
+      "s.approvals.dshConversation": "在手機上顯示對話內容（工作階段日誌包含你的提示與回覆）",
       "s.ap.widgetSettingsTab": "設定",
       "s.ap.widgetAppearanceTab": "外觀",
       "s.ap.useGlobalFill": "使用全域小工具填色",

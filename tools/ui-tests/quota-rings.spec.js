@@ -147,8 +147,7 @@ test('the rings grow with the widget', async ({ page }) => {
   expect(large).toBeGreaterThan(small * 1.3);
 });
 
-// A short, narrow card (one provider in a 2x2 widget) hides the labels; its stacked rings then take every row, instead of every other one leaving a
-// ring in an empty label row at zero size.
+// A short, narrow card (one provider in a 2x2 widget) keeps the window names under the stacked rings, and every ring stays visible.
 test('a short, narrow card keeps every stacked ring visible', async ({ page }) => {
   await page.setViewportSize({ width: 668, height: 439 });
   await page.goto('/panel/style.css');
@@ -171,7 +170,7 @@ test('a short, narrow card keeps every stacked ring visible', async ({ page }) =
       rings: [...c.querySelectorAll('.q-dial')].map((d) => ({ top: d.getBoundingClientRect().top, svg: d.querySelector('svg').getBoundingClientRect().height })) };
   }));
   for (const c of cards) {
-    expect(c.meta, `labels hidden in a ${Math.round(c.w)}x${Math.round(c.h)} card`).toBe(false);
+    expect(c.meta, `window labels missing in a ${Math.round(c.w)}x${Math.round(c.h)} card`).toBe(true);
     expect(c.rings[1].top, 'rings stacked').toBeGreaterThan(c.rings[0].top);
     for (const r of c.rings) expect(r.svg).toBeGreaterThan(10);
   }

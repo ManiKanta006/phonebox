@@ -8,6 +8,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.approvals.dshSessions": "Показувати сеанси DSH у віджеті сеансів ШІ",
       "s.approvals.dshTitles": "Показувати заголовки сеансів DSH на телефоні (DSH створює їх із вашого першого запиту)",
       "s.approvals.dshHome": "Основна тека DSH (порожньо = DSH_HOME, інакше ~/.dsh)",
+      "s.approvals.dshConversation": "Показувати розмову на телефоні (журнал сеансу містить ваші запити й відповіді)",
       "s.ap.widgetSettingsTab": "Налаштування",
       "s.ap.widgetAppearanceTab": "Вигляд",
       "s.ap.useGlobalFill": "Використовувати глобальне заповнення віджетів",

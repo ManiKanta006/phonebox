@@ -91,8 +91,8 @@ input.deck-mic-big-slider::-moz-range-track{width:8px}input.deck-mic-big-slider:
 .deck-output-icon > span { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .deck-chooser-vertical .deck-output-icon { flex-direction: row; gap: 8px; flex: none; }
 @container (max-height: 126px) {
-  .deck-chooser-vertical:has(.deck-output-icon) { gap: 4px; }
-  .deck-chooser-vertical:has(.deck-output-icon) .deck-button { min-height: 28px; padding: 3px 6px; font-size: 13px; }
+  .deck-chooser-vertical.deck-has-icons { gap: 4px; }
+  .deck-chooser-vertical.deck-has-icons .deck-button { min-height: 28px; padding: 3px 6px; font-size: 13px; }
   .deck-chooser-vertical .deck-output-icon > img, .deck-chooser-vertical .deck-output-icon > .ico { width: 20px; height: 20px; }
 }
 @container (max-width: 200px) {

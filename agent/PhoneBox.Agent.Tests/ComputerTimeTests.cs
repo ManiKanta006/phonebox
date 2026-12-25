@@ -395,4 +395,26 @@ public sealed class ComputerTimeTests : IDisposable
         Assert.NotNull(ComputerTimeConfig.Invalid(new() { Ignore = [new string('x', 101)] }));
         Assert.NotNull(ComputerTimeConfig.Invalid(new() { Ignore = [.. Enumerable.Range(0, 101).Select(i => "app" + i)] }));
     }
+
+    [Theory]
+    [InlineData("javaw", @"""C:\jre\bin\javaw.exe"" -Xmx2G -cp a.jar net.minecraft.client.main.Main --version 1.21")]
+    [InlineData("java", @"C:\jdk\bin\java.exe -cp a.jar net.fabricmc.loader.impl.launch.knot.KnotClient")]
+    [InlineData("java", @"java.exe @C:\tmp\classpath.txt net.fabricmc.devlaunchinjector.Main")]
+    [InlineData("java", "java.exe net.neoforged.devlaunch.Main @clientRunProgramArgs.txt")]
+    [InlineData("javaw", "javaw.exe -p libs cpw.mods.bootstraplauncher.BootstrapLauncher --launchTarget forgeclient")]
+    [InlineData("JAVAW", "javaw.exe -cp C:/prism/libraries/com/mojang/minecraft/1.21/minecraft-1.21-client.jar Entry")]
+    [InlineData("javaw", "javaw.exe -cp a.jar some.launcher.Start --assetIndex 17 --gameDir x")]
+    public void MinecraftIsNamedInsteadOfJava(string process, string commandLine) =>
+        Assert.Equal("Minecraft", ComputerTime.JavaApp(process, () => commandLine));
+
+    [Theory]
+    [InlineData("javaw", @"javaw.exe -jar C:\minecraft\notes.jar")] // only a folder's name
+    [InlineData("java", "java.exe -cp a.jar org.example.Main")]
+    [InlineData("java", null)] // not readable
+    public void OtherJavaProgramsKeepTheirName(string process, string? commandLine) =>
+        Assert.Null(ComputerTime.JavaApp(process, () => commandLine));
+
+    [Fact]
+    public void OnlyJavasCommandLineIsRead() =>
+        Assert.Null(ComputerTime.JavaApp("chrome", () => throw new InvalidOperationException("read")));
 }

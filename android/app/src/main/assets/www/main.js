@@ -99,7 +99,7 @@ export const ROWS = 6;
 export const $ = (id) => document.getElementById(id);
 // The native bridge (window.Android) is in every frame, sandboxed widgets included, so each call carries a key that only
 // the panel's own frames receive (MainActivity.bridgeKey). This wrapper adds it.
-const BRIDGE = ['battery', 'buzz', 'buzzAtStrength', 'haptic', 'is24Hour', 'pcs', 'connectionSettings', 'selectPc', 'forgetPc', 'setPcLook', 'setBrightness', 'setHomeScreen', 'setCallScreen', 'setOrientation',
+const BRIDGE = ['weatherLocation', 'battery', 'buzz', 'buzzAtStrength', 'haptic', 'is24Hour', 'pcs', 'connectionSettings', 'selectPc', 'forgetPc', 'setPcLook', 'setBrightness', 'setHomeScreen', 'setCallScreen', 'setOrientation',
   'setPinned', 'setVolumeKeys', 'graphics', 'setGraphics', 'setStandby', 'setHostLocked', 'setLanguage', 'transport', 'sensors', 'version', 'canListen', 'listen', 'stopListening', 'cancelListening', 'setBluetoothMic', 'trackpad', 'trackpadDrop', 'screenVideo', 'screenVideoPlace', 'screenVideoStop', 'clipboardText', 'setClipboardText', 'postClipboard', 'canWake', 'wakePc', 'openBridge', 'openPhoneMedia', 'phoneMedia', 'phoneMediaArt', 'phoneMediaControl', 'phoneMediaPlayers', 'phoneMediaPlayerIcon', 'selectPhoneMediaPlayer', 'openPhoneMediaPlayer', 'setPhoneMediaPlayerOrder', 'phoneQueue', 'phoneQueuePlay', 'phoneAudio', 'phoneVolume', 'phoneMute', 'openGitHubPullRequest', 'openGitHubPullRequestHost', 'nextAlarm', 'openAlarms', 'setTorch',
   'phoneApps', 'appInfo', 'appBadges', 'launchApp', 'updateApp', 'postHaVoice', 'cancelHaVoice', 'postOpencodeChat', 'cancelOpencodeChat', 'speakHaVoice', 'speakNotification', 'stopHaVoice', 'systemTheme', 'pluginRecovery', 'canMinimize', 'minimizePanel', 'watchOtherPcs'];
 export const bridge = typeof Android === 'undefined' ? null : Object.fromEntries(BRIDGE.filter((m) => typeof Android[m] === 'function')
@@ -240,14 +240,21 @@ export const agentClock = () => (stateTs && stateTsAt ? stateTs + (Date.now() - 
 // the largest difference is the right one, and a new one counts only when a second state agrees with it.
 let clockSkew = 0, clockSkewSeen = null;
 let clockZone = null;              // the computer's UTC offset in minutes, and the next change of it: { min, next: { at, min } }
+const startedAt = performance.now();
+let clockKnown = false;            // the difference is settled: the states of this session agree on it
+let clockKept = store.get('clock', null); // the last session's { skew, zone }, for the day before (or without) a state
 function learnClock(s) {
   const now = Date.now(), seen = s.ts - now;
   if (Number.isFinite(seen)) {
     if (Math.abs(seen - clockSkew) <= 2000) clockSkew = Math.max(clockSkew, seen);
     else if (clockSkewSeen !== null && Math.abs(seen - clockSkewSeen) <= 2000) clockSkew = Math.max(seen, clockSkewSeen);
+    if (Math.abs(seen - clockSkew) <= 2000) clockKnown = true;
     clockSkewSeen = seen;
   }
   clockZone = Number.isFinite(s.utcOffset) ? { min: s.utcOffset, next: s.utcOffsetNext || null } : null;
+  if (!clockKnown || PREVIEW) return;
+  if (clockKept && Math.abs(clockKept.skew - clockSkew) <= 2000 && JSON.stringify(clockKept.zone) === JSON.stringify(clockZone)) return;
+  store.set('clock', clockKept = { skew: clockSkew, zone: clockZone });
 }
 /** The current moment by the computer's clock when the phone's is more than a few seconds off, else by the phone's. */
 export const clockNow = () => Date.now() + (Math.abs(clockSkew) > 5000 ? clockSkew : 0);
@@ -256,15 +263,28 @@ export const clockNow = () => Date.now() + (Math.abs(clockSkew) > 5000 ? clockSk
  * With "Use the computer's time zone" on it reads as the computer's wall clock, so its getTime() is not the real moment;
  * two of them can still be compared with each other.
  */
-export function wallTime(ms) {
+export const wallTime = (ms) => zoneTime(ms, clockZone);
+function zoneTime(ms, zone) {
   const d = new Date(ms);
-  if (!clockZone || cfg.display?.computerTimeZone !== true) return d;
-  const { min, next } = clockZone, offset = next && ms >= next.at ? next.min : min;
+  if (!zone || cfg.display?.computerTimeZone !== true) return d;
+  const { min, next } = zone, offset = next && ms >= next.at ? next.min : min;
   if (offset === -d.getTimezoneOffset()) return d;
   const w = new Date(ms + offset * 60_000);
   return new Date(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate(), w.getUTCHours(), w.getUTCMinutes(), w.getUTCSeconds(), w.getUTCMilliseconds());
 }
 export const wallNow = () => wallTime(clockNow());
+/**
+ * What starts again every day (checklist, counter, water, Pomodoro, Focus history) waits for the computer's clock: a phone
+ * whose own is days off would start over on every reload. Without a computer it goes on after a while.
+ */
+export const dayReady = () => PREVIEW || clockKnown || performance.now() - startedAt > 20_000;
+/** A moment of the phone's clock as the time that decides its day; before the first states by the last session's clock. */
+export function dayTime(ms = Date.now()) {
+  const { skew = 0, zone = null } = clockKnown ? { skew: clockSkew, zone: clockZone } : clockKept || {};
+  return zoneTime(ms + (Math.abs(skew) > 5000 ? skew : 0), zone);
+}
+/** Today for what starts again every day, or null while it isn't known yet: nothing starts over then. */
+export const dayToday = () => (dayReady() ? dayTime().toDateString() : null);
 /** Minutes the times shown differ from the phone's: a widget that draws only on a change has it in its key. */
 export const wallShift = () => Math.round((wallNow() - clockNow()) / 60_000);
 const evSeen = new Set();         // event seqs already handled in this agent run (the stream and a poll can repeat one)
@@ -808,7 +828,28 @@ export const r1 = (v) => (v == null ? '—' : (Math.round(v * 10) / 10).toString
 // read "0 / 0 GB".
 export const swapGb = (v) => (v == null ? '—' : v < 1 ? (Math.round(v * 100) / 100).toString() : r1(v));
 export const fmtMem = (mb) => (mb >= 1024 ? (mb / 1024).toFixed(1) + ' ' + tp('GB') : Math.round(mb) + ' ' + tp('MB'));
-export const cssVar = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+// The panel's colours by name. Reading a style between two widgets' updates makes the browser work out the whole page's
+// styles there and then, so a value is read once and kept until the page's own classes, theme or styles change.
+const cssVars = new Map();
+new MutationObserver(() => cssVars.clear()).observe(document.documentElement, { attributes: true });
+new MutationObserver(() => cssVars.clear()).observe(document.body, { attributes: true });
+export const cssVar = (name) => {
+  if (!cssVars.has(name)) cssVars.set(name, getComputedStyle(document.body).getPropertyValue(name).trim());
+  return cssVars.get(name);
+};
+/** An element's inner size, kept by an observer: asking the element itself between two updates lays the page out each time. */
+const boxes = new WeakMap();
+const boxWatch = new ResizeObserver((entries) => { for (const { target } of entries) boxes.set(target, [target.clientWidth, target.clientHeight]); });
+export function boxOf(el) {
+  let box = boxes.get(el);
+  if (!box) {
+    box = [el.clientWidth, el.clientHeight];
+    if (box[0] && box[1] && el.nodeType === 1) { boxes.set(el, box); boxWatch.observe(el); } // not laid out yet: ask again next time
+  }
+  return box;
+}
+/** Sets a text only when it is another one: the same text again would still lay the page out anew. */
+export const setText = (el, text) => { const s = String(text ?? ''); if (el.textContent !== s) el.textContent = s; };
 export const color = (c) => (c && c.startsWith('--') ? cssVar(c) : c);
 
 export let toastTimer = 0;
@@ -985,9 +1026,9 @@ function toastChanges(line, files, total) {
 }
 
 // ---------------------------------------------------------------- charts
-export function sizeCanvas(c) {
+export function sizeCanvas(c, [cw, ch] = [c.clientWidth, c.clientHeight]) {
   const dpr = window.devicePixelRatio || 1;
-  const w = Math.max(1, Math.round(c.clientWidth * dpr)), hh = Math.max(1, Math.round(c.clientHeight * dpr));
+  const w = Math.max(1, Math.round(cw * dpr)), hh = Math.max(1, Math.round(ch * dpr));
   if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; }
   return [c.getContext('2d'), w, hh, dpr];
 }
@@ -998,8 +1039,9 @@ export function whiteChartDash(index) {
 
 /** Draws series as area charts. series: [{ data, color, max }] */
 export function chart(canvas, series, opts = {}) {
-  if (!canvas.clientWidth) return;
-  const [g, w, hh, dpr] = sizeCanvas(canvas);
+  const box = boxOf(canvas); // drawn with every state, between other widgets' updates
+  if (!box[0]) return;
+  const [g, w, hh, dpr] = sizeCanvas(canvas, box);
   g.clearRect(0, 0, w, hh);
   const white = document.body.dataset.theme === 'white';
   if (opts.grid) {
@@ -1086,8 +1128,13 @@ export function gpuMem(g) {
   return g.vramTotal ? { label: 'VRAM', used: g.vramUsed || 0, total: g.vramTotal } : null;
 }
 const memText = (m) => `${r1(m.used)} / ${Math.round(m.total)} ${tp('GB')}`;
+// Some cards tell their load and power limit but not their power (an RTX 4060, for one): load times limit is then shown,
+// always with "≈" and only as text here. History, charts, rules and Custom HTML still read "no power". Below a tenth of
+// the load the guess would be close to 0 W, which no card draws, so nothing is said.
+const gpuPowerGuess = (g) => (g?.util >= 10 && g.powerLimit > 0 ? `≈ ${Math.round(Math.min(100, g.util) / 100 * g.powerLimit)} ${tp('W')}` : null);
 /** Board power: watts when a sensor gives them, otherwise the share of the power limit Windows reports. */
-export const gpuPower = (g) => (g?.power != null ? `${Math.round(g.power)} ${tp("W")}` : g?.powerPct != null ? tpv('{n}% power', { n: Math.round(g.powerPct) }) : null);
+export const gpuPower = (g) => (g?.power != null ? `${Math.round(g.power)} ${tp("W")}` : g?.powerPct != null ? tpv('{n}% power', { n: Math.round(g.powerPct) }) 
+  : gpuPowerGuess(g));
 /** The fan: its duty in percent when the card reports one, otherwise its speed. */
 export const gpuFan = (g) => (g?.fan != null ? tpv('Fan {n}%', { n: Math.round(g.fan) }) : g?.fanRpm != null ? tpv('Fan {n} rpm', { n: Math.round(g.fanRpm) }) : null);
 // Convert only at display time. Sensor history, gauge scales and warning thresholds stay in °C.
@@ -1279,13 +1326,31 @@ let weatherRetry = 0;
 let weatherFor = ''; // the location the forecast in D.weather belongs to
 let unitShown = ''; // the unit the widgets last drew: a settings change redraws the cached forecast, no new request
 // the model is part of the key: another model is another forecast, fetched now rather than in up to 14 minutes
-const weatherKey = () => { const { lat, lon } = cfg.weather || DEFAULT_CFG.weather; const model = wxModel(); return `v3:${lat},${lon}${model ? ':' + model : ''}`; };
+let phonePlace = null, phoneForecast = null;
+export const weatherCity = () => phonePlace?.city || cfg.weather?.city || '';
+function readPhonePlace() {
+  try {
+    const p = JSON.parse(bridge?.weatherLocation?.() || 'null');
+    if (Number.isFinite(p?.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lon) && Math.abs(p.lon) <= 180) return p;
+  } catch (_) { /* older app or location unavailable */ }
+  return null;
+}
+const weatherKey = () => {
+  const { lat, lon } = phonePlace || cfg.weather || DEFAULT_CFG.weather;
+  const model = wxModel();
+  return `${phonePlace ? 'phone' : 'v3'}:${lat},${lon}${model ? ':' + model : ''}`;
+};
+window.onWeatherLocation = () => loadWeather();
 // the agent passes only known model names; this guard keeps a hand-edited cached config out of the URL as well
 const wxModel = () => (/^[a-z0-9_]{1,40}$/.test(cfg.weather?.model || '') ? cfg.weather.model : '');
 export async function loadWeather(force = false) {
-  const { lat, lon, unit } = cfg.weather || DEFAULT_CFG.weather;
+  const wanted = (anyNeeds('weather') || aodWeatherWanted()) && (PREVIEW || cfgVersion !== null || store.get('cfg', null));
+  phonePlace = wanted && !PREVIEW ? readPhonePlace() : null;
+  if (!phonePlace) phoneForecast = null;
+  const { unit } = cfg.weather || DEFAULT_CFG.weather;
+  const { lat, lon } = phonePlace || cfg.weather || DEFAULT_CFG.weather;
   const key = weatherKey();
-  const cached = store.get('wx', null);
+  const cached = phonePlace ? phoneForecast : store.get('wx', null);
   // a new place starts from its own cache or from "Loading…", never from the previous place's forecast
   if (D.weather && weatherFor !== key) { D.weather = null; emit('weather'); }
   if (cached && cached.key === key && !D.weather) { D.weather = cached.data; weatherFor = key; emit('weather'); }
@@ -1295,7 +1360,7 @@ export async function loadWeather(force = false) {
   if (!force && cached && cached.key === key && Date.now() - cached.at < 14 * 60_000) return;
   // only while a page shows the weather or AOD is on (PRIVACY.md): no widget, no request with the location;
   // also wait for the first agent config when no cached config exists, so FALLBACK_PAGES never leaks default coordinates
-  if (!(anyNeeds('weather') || aodWeatherWanted()) || (!PREVIEW && cfgVersion === null && !store.get('cfg', null))) return;
+  if (!wanted) return;
   try {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
       '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day' +
@@ -1304,18 +1369,24 @@ export async function loadWeather(force = false) {
       '&timezone=auto&forecast_days=7' + (wxModel() ? '&models=' + wxModel() : '');
     const ctl = new AbortController();
     setTimeout(() => ctl.abort(), 8000);
-    const r = await safeFetch(url, { signal: ctl.signal });
+    // Never proxy the phone's coordinates through the paired computer.
+    const r = await (phonePlace ? fetch : safeFetch)(url, { signal: ctl.signal });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const data = await r.json();
     // an error answer (from Open-Meteo or the agent's fallback) must not be kept as the forecast for 14 minutes
     if (!data || !data.current) throw new Error('no forecast');
     if (weatherKey() !== key) return; // the place changed while this was on its way
-    store.set('wx', { key, at: Date.now(), data });
+    if (phonePlace) {
+      delete data.latitude;
+      delete data.longitude;
+      phoneForecast = { key, at: Date.now(), data };
+    } else store.set('wx', { key, at: Date.now(), data });
     D.weather = data;
     weatherFor = key;
     emit('weather');
   } catch (_) {
     // false, not null: the widgets say "Weather unavailable" instead of "Loading…" for good, and try again soon
+    if (weatherKey() !== key) return;
     if (!D.weather) { D.weather = false; emit('weather'); }
     if (!weatherRetry) weatherRetry = setTimeout(() => { weatherRetry = 0; loadWeather(); }, 2 * 60_000);
   }
@@ -1341,7 +1412,7 @@ export function wxLines({ humidity = false } = {}) {
   return {
     icon: wxIcon(c.weather_code, c.is_day),
     temp: wxDeg(c.temperature_2m) + '°',
-    desc: `${desc} · ${cfg.weather?.city || ''}`,
+    desc: `${desc} · ${weatherCity()}`,
     range: (hi != null ? isolate(`↑${hi}° ↓${lo}°`) + ' · ' : '') + feelsLike + wet,
   };
 }
@@ -1433,6 +1504,11 @@ export function olderVersion(a, b) {
   return false;
 }
 
+// Another font or theme gives the same line another width, so it is drawn again then.
+let lookCount = 0;
+window.addEventListener('phonebox-fontstyle', () => { lookCount++; });
+document.fonts?.addEventListener?.('loadingdone', () => { lookCount++; });
+
 export function renderStatus(el, o = {}) {
   el.pbStatusOptions = o; // for onAppUpdate, which redraws the line at once
   const via = transport();
@@ -1482,6 +1558,10 @@ export function renderStatus(el, o = {}) {
       });
     }
   }
+  // the line as it is, in the same size (its height follows its font, and that the card) and look, stays: it is asked for with every state, and hardly ever changes
+  const mark = kids.map((k) => k.outerHTML).join('') + '|' + boxOf(el).join('x') + '|' + lookCount;
+  if (el.pbStatusMark === mark && el.firstChild) return;
+  el.pbStatusMark = mark;
   // the rebuild replaces the update notice: a keyboard that was on it stays on it
   const hadFocus = el.contains(document.activeElement) && document.activeElement.matches('[data-app-update]');
   el.replaceChildren(...kids);
@@ -2731,7 +2811,7 @@ export function handleNotify(d) {
   toast(d.text || '', level, d.title || '', d.seconds || 5, null, notePic(picture, 'n-pic toast-pic'));
   if (d.vibrate !== false) buzz(level === 'err' ? '0,90,90,90,90,160' : '0,70,110,70');
   const isComputer = d.source === 'computer';
-  const note = { title: d.title || '', text: d.text || '', level: d.level || 'info', at: clockNow() };
+  const note = { title: d.title || '', text: d.text || '', level: typeof d.level === 'string' && d.level ? d.level : 'info', at: clockNow(), isNew: true };
   if (isComputer) { note.transient = true; if (notePic(picture)) note.icon = picture; }
   D.notes.unshift(note);
   // up to 30 saved notes and, apart from them, up to 30 of the computer's session-only ones
@@ -2742,14 +2822,55 @@ export function handleNotify(d) {
     if (n.transient ? keptTransient++ < 30 : kept++ < 30) result.push(n);
   }
   D.notes = result;
-  store.set('notes', D.notes.filter((n) => !n.transient));
-  emit('notes');
+  notesChanged();
   // the webhook body is passed through as sent; like every other countdown, this one is 0-30 s (or the default)
   // only a number or a numeric string: Number() of an object such as {"toString":null} throws, which would stop the
   // events after this one from being handled
   const raw = d.countdown;
   const countdown = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN;
   if (d.page != null) requestPage({ page: d.page, name: d.title || null, countdown: Number.isFinite(countdown) ? Math.min(30, Math.max(0, countdown)) : undefined });
+}
+
+// ---- unread notifications (#991). A note is new until a Notifications widget has shown it for a few seconds; the mark is
+// on the note itself, so a clock that is set back or forth can't turn old ones new or new ones old.
+/** The Notifications widgets that also tell on the page dots and the night screen (an option), with their pages. */
+export const noteTellers = new Map();
+/** A note's colour, or none. The level comes from a webhook and is kept on the phone: one that isn't a word (an object, which
+ *  can't even be looked up) must not stop the panel at every start. */
+export const noteColour = (n) => (typeof n.level === 'string' && Object.prototype.hasOwnProperty.call(LEVEL_COLOR, n.level) ? LEVEL_COLOR[n.level] : '');
+const SERIOUS = ['var(--warn)', 'var(--err)'];
+const unreadSerious = () => D.notes.filter((n) => n.isNew && SERIOUS.includes(noteColour(n)));
+
+export function notesChanged() {
+  store.set('notes', D.notes.filter((n) => !n.transient));
+  emit('notes');
+  paintNoteAlerts();
+}
+
+export function markNotesRead(which = D.notes) {
+  const fresh = which.filter((n) => n.isNew);
+  if (!fresh.length) return;
+  for (const n of fresh) delete n.isNew;
+  notesChanged();
+}
+
+/** The mark on the dots of the pages whose widget tells, and the count under the night clock: never a note's text. */
+export function paintNoteAlerts() {
+  const unread = unreadSerious(), told = new Set(noteTellers.values());
+  const colour = unread.some((n) => noteColour(n) === 'var(--err)') ? 'var(--err)' : 'var(--warn)';
+  const words = unread.length ? t('w.notesUnread', { n: unread.length }) : '';
+  for (const b of document.querySelectorAll('#dots .dot')) {
+    const on = !!words && told.has(pages[b.dataset.i]);
+    b.classList.toggle('has-alert', on);
+    if (on) b.style.setProperty('--ac', colour);
+    b.setAttribute('aria-label', b.pbName + (on ? ' · ' + words : ''));
+  }
+  const el = $('nNotes');
+  el.hidden = !words || !told.size;
+  if (el.hidden) return;
+  el.style.setProperty('--ac', colour);
+  el.replaceChildren(icon('bell'), String(unread.length));
+  el.setAttribute('aria-label', words);
 }
 
 // ---------------------------------------------------------------- permission prompts (AI coding-agent hook → phone)
@@ -3242,7 +3363,7 @@ export function handleEvent(e) {
   }
   else if (e.kind === 'back' && e.data) requestBack(e.data.rule);
   // basalt and llama-swap are gated here: every ask keeps the agent asking the engine or the router for a while
-  else if (e.kind === 'refresh') { loadConfig(); loadQuotas(); if (anyNeeds('llamaswap')) loadLlamaSwap(); if (anyNeeds('basalt')) loadBasalt(); loadWork(); loadPush(); loadWeather(true); loadCalendar(); }
+  else if (e.kind === 'refresh') { loadConfig(); loadQuotas(); if (anyNeeds('llamaswap')) loadLlamaSwap(); if (anyNeeds('basalt')) loadBasalt(); loadWork(); loadPush(); loadWeather(true); loadCalendar(); window.dispatchEvent(new Event('phonebox-refresh')); }
   else if (e.kind === 'reload') location.reload();
 }
 
@@ -3333,6 +3454,96 @@ function pageLayout(page, viewport, designed) {
   return { cols: viewport.cols, rows: packed.rows, at: (w) => packed.pos.get(w) };
 }
 
+let frameKey = ''; // the part of layoutKey that is not the widgets themselves
+let grids = [];    // the grid of each page, as in `pages`
+// The widgets that read the shortcut list when they are built, on their own or as a Smart Stack card: a changed shortcut
+// builds these again. A stack's cards can be written in several ways, so its text is searched for the names; a stack
+// that only mentions one is built again for nothing, which does no harm. What reads cfg.shortcuts at a tap has no place here.
+const SHORTCUT_WIDGETS = /(^|[^\w-])(shortcuts|button|steam-library)(?![\w-])/;
+const shortcutsOf = (w) => {
+  const cards = w.type === 'stack' ? w.options?.widgets || '' : w.type;
+  return SHORTCUT_WIDGETS.test(typeof cards === 'string' ? cards : JSON.stringify(cards)) ? JSON.stringify(cfg.shortcuts || []) : '';
+};
+const widgetKey = (w, o, at, cols) => JSON.stringify([w, o, at, cols]);
+// a widget edited on the phone (Note, Checklist) writes into its own options: what it shows is not what it was built from
+const editedSince = (m) => widgetKey(m.ctx.w, m.ctx.o, m.ctx.at, m.ctx.cols) !== m.key;
+
+/** Builds one widget; `place` puts its box on the page before the widget draws in it. */
+function mountWidget(p, pi, w, def, at, cols, place) {
+  const box = h('div', `w w-${typeClass(w.type)}${def.bare ? ' bare' : ' card'}`);
+  const appearance = PhoneBoxAppearance.resolve(cfg.display?.appearance, p.appearance, w.appearance);
+  box.style.gridArea = `${at.y + 1} / ${at.x + 1} / span ${at.h} / span ${at.w}`;
+  box.dataset.wid = w.id; // card-edit.js finds the saved widget by it
+  place(box);
+  const ctx = { page: p, w, o: w.options || {}, box, appearance, at, cols, reflow: () => reflowPage(pi) };
+  let inst;
+  try { inst = def.create(box, ctx) || {}; } catch (e) { box.replaceChildren(h('div', 'empty', `${w.type}: ${e.message}`)); inst = {}; }
+  PhoneBoxAppearance.widget(box, appearance, w.appearance);
+  return { pi, key: widgetKey(w, ctx.o, at, cols), shortcuts: shortcutsOf(w), def: inst.needs ? { ...def, needs: inst.needs, always: inst.always ?? def.always } : def, inst, ctx, dirty: true };
+}
+
+/**
+ * The same pages with other widgets on them: only the widgets that changed, came or went are built or taken away. The
+ * others stay as they are, never detached (that would reload their frames). The page objects stay too, as widgets
+ * compare theirs with pages[curPage]. False, with nothing touched, when the widgets can't be told apart by their ids
+ * or stand in another order: then everything is built again.
+ */
+function updateWidgets(next, viewport, designed, theme) {
+  const plan = [], kept = new Set();
+  for (let pi = 0; pi < next.length; pi++) {
+    const layout = pageLayout(next[pi], viewport, designed);
+    const old = mounted.filter((m) => m.pi === pi), ids = new Set();
+    const want = [];
+    let last = -1;
+    for (const w of next[pi].widgets) {
+      const def = widgetDef(w.type), at = def && layout.at(w);
+      if (!at) continue;
+      if (!w.id || ids.has(w.id)) return false;
+      ids.add(w.id);
+      const key = widgetKey(w, w.options || {}, at, layout.cols), keys = shortcutsOf(w);
+      const i = old.findIndex((m) => m.key === key && m.shortcuts === keys && !editedSince(m));
+      if (i >= 0) {
+        if (i < last) return false;
+        last = i;
+        kept.add(old[i]);
+      }
+      want.push({ w, def, at, m: old[i] });
+    }
+    plan.push({ layout, want, touched: old.some((m) => !kept.has(m)) || want.some((x) => !x.m) });
+  }
+  closeSheet();
+  const gone = mounted.filter((m) => !kept.has(m));
+  mounted = mounted.filter((m) => kept.has(m));
+  for (const m of gone) {
+    try { m.inst.destroy?.(); } catch (_) {}
+    m.ctx.box.remove();
+  }
+  plan.forEach(({ layout, want, touched }, pi) => {
+    pages[pi].widgets = next[pi].widgets;
+    if (!touched) return;
+    const grid = grids[pi];
+    if (viewport.portrait) grid.style.gridTemplateRows = `repeat(${layout.rows}, minmax(0, 1fr))`;
+    let before = null;
+    for (const x of want) {
+      if (!x.m) {
+        x.m = mountWidget(pages[pi], pi, x.w, x.def, x.at, layout.cols, (box) => grid.insertBefore(box, before ? before.nextSibling : grid.firstChild));
+        mounted.push(x.m);
+      }
+      before = x.m.ctx.box;
+    }
+    grid.parentElement.classList.toggle('has-glass', want.some((x) => x.m.ctx.appearance.style === 'glass'));
+    reflowPage(pi); // a widget that hides itself may have given its cells away, and the page may be drawn mirrored
+  });
+  mounted = [].concat(...plan.map((x) => x.want.map((y) => y.m)));
+  repaintWidgets(theme);
+  paintNoteAlerts();
+  applyCustomFont();
+  // as after a full build: until the panel leaves the page it opened on, the settings' home page is the one to show
+  if (openedOnHome && homeIndex() !== curPage) goPage(homeIndex(), true);
+  requestAnimationFrame(() => setActive());
+  return true;
+}
+
 export function buildLayout() {
   const theme = applyTheme();
   const enabled = (cfg.pages || []).filter((p) => p.enabled !== false && Array.isArray(p.widgets));
@@ -3348,9 +3559,17 @@ export function buildLayout() {
   // Home Assistant address, which the dashboard widget reads once (of the address only the URL itself: the other
   // addresses to try, looked up again on the computer every few minutes, are read on each check), and the two
   // WorkBuddy switches that decide whether the sessions widget builds its light.
-  const key = JSON.stringify([next, cfg.display?.theme, cfg.shortcuts, cfg.homeAssistant?.url, cfg.display?.showSeconds, cfg.display?.hour12, h12, cfg.display?.appearance, cfg.display?.pageEdgesCutout === true, cfg.workBuddy?.sessions, cfg.workBuddy?.showProgress, cfg.plugins, viewport.cols, viewport.rows, designed.cols, designed.rows, portrait, I18n?.getLang()]);
+  const frame = JSON.stringify([next.map((p) => ({ ...p, widgets: null })), cfg.display?.theme, cfg.homeAssistant?.url, cfg.display?.showSeconds, cfg.display?.hour12, h12, cfg.display?.appearance, cfg.display?.pageEdgesCutout === true, cfg.workBuddy?.sessions, cfg.workBuddy?.showProgress, cfg.plugins, viewport.cols, viewport.rows, designed.cols, designed.rows, portrait, I18n?.getLang()]);
+  const key = frame + JSON.stringify([next.map((p) => p.widgets), cfg.shortcuts]);
   if (key === layoutKey) { repaintWidgets(theme); cardEditCheck(); return; }
+  const sameFrame = !!layoutKey && frame === frameKey;
   layoutKey = key;
+  frameKey = frame;
+  if (sameFrame && !cardEditActive()) {
+    try {
+      if (updateWidgets(next, viewport, designed, theme)) return;
+    } catch (e) { console.warn('layout', e); } // half done: everything is built again below
+  }
   paintedTheme = theme;
   lastHour12 = h12;
   const prevId = pages[curPage]?.id;
@@ -3358,10 +3577,12 @@ export function buildLayout() {
   mainCount = ordered.main;
   for (const m of mounted) { try { m.inst.destroy?.(); } catch (_) {} }
   mounted = [];
+  mirroredPage = -1; // drawn in their own places; the next tick swaps them again
   fullscreenWebFrames.clear();
   parkedFullscreenFrames.clear();
   closeSheet();
   pager.replaceChildren();
+  grids = [];
   ringShift = 0; // the new pages start in their own order
   // the old layout's backgrounds are gone: release their pictures and stop their requests
   for (const bg of photoBg.values()) {
@@ -3383,18 +3604,11 @@ export function buildLayout() {
       if (!def) continue;
       const at = layout.at(w);
       if (!at) continue;
-      const box = h('div', `w w-${typeClass(w.type)}${def.bare ? ' bare' : ' card'}`);
-      const appearance = PhoneBoxAppearance.resolve(cfg.display?.appearance, p.appearance, w.appearance);
-      box.style.gridArea = `${at.y + 1} / ${at.x + 1} / span ${at.h} / span ${at.w}`;
-      box.dataset.wid = w.id; // card-edit.js finds the saved widget by it
-      grid.appendChild(box);
-      const ctx = { page: p, w, o: w.options || {}, box, appearance, at, reflow: () => reflowPage(pi) };
-      let inst;
-      try { inst = def.create(box, ctx) || {}; } catch (e) { box.replaceChildren(h('div', 'empty', `${w.type}: ${e.message}`)); inst = {}; }
-      PhoneBoxAppearance.widget(box, appearance, w.appearance);
-      if (appearance.style === 'glass') glass = true;
-      mounted.push({ pi, def: inst.needs ? { ...def, needs: inst.needs, always: inst.always ?? def.always } : def, inst, ctx, dirty: true });
+      const m = mountWidget(p, pi, w, def, at, layout.cols, (box) => grid.appendChild(box));
+      if (m.ctx.appearance.style === 'glass') glass = true;
+      mounted.push(m);
     }
+    grids.push(grid);
     const sec = h('section', 'page' + (pi >= mainCount ? ' sub-page' : ''), grid);
     // a page with a glass widget draws the glass mesh behind it (appearance.css); the other pages keep their background
     sec.classList.toggle('has-glass', glass);
@@ -3434,6 +3648,7 @@ export function buildLayout() {
     pausedPageId = null;
   }
   buildDots();
+  paintNoteAlerts();
   applyCustomFont(); // the widgets drawn now decide whether the custom font is needed
   curPage = -1;
   goPage(idx, true);
@@ -3769,7 +3984,8 @@ export function buildDots() {
     const b = h('button', 'dot', h('i'), p.icon ? h('span', 'dot-ic', rich(p.icon)) : null, h('span', 'dot-nm', p.title || `${i + 1}`));
     b.type = 'button';
     b.dataset.i = i;
-    b.setAttribute('aria-label', `${i + 1} · ${`${p.icon || ''} ${p.title || ''}`.trim()}`);
+    b.pbName = `${i + 1} · ${`${p.icon || ''} ${p.title || ''}`.trim()}`;
+    b.setAttribute('aria-label', b.pbName);
     return b;
   };
   pageAllBtn = h('button', 'page-all', makeSvg('i-all', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'));
@@ -3832,7 +4048,12 @@ export function reflowPage(pi) {
       return false;
     });
   }
-  for (const m of items) { const a = area.get(m); m.ctx.box.style.gridArea = `${a.y + 1} / ${a.x + 1} / span ${a.h} / span ${a.w}`; }
+  // LCD image retention: the places are swapped left to right, the widgets themselves never; not while cards are being moved
+  const swap = pi === mirroredPage && !document.body.classList.contains('card-edit');
+  for (const m of items) {
+    const a = area.get(m), x = swap ? m.ctx.cols - a.x - a.w : a.x;
+    m.ctx.box.style.gridArea = `${a.y + 1} / ${x + 1} / span ${a.h} / span ${a.w}`;
+  }
 }
 
 export function updateDots() {
@@ -4376,6 +4597,7 @@ export function onScroll() {
   // Pages stay mounted beside one another. Close fullscreen and release its video only when another page lands.
   if (prev >= 0) leaveFullscreenPage(pager.children[prev], pager.children[p]);
   closeDiscordMore();
+  if (prev >= 0 && prev !== p) mirrorOpen = null; // LCD image retention counts from here
   curPage = p;
   // a smooth goPage() over several pages passes the ones between: they are still its move, until it lands or runs out
   const going = !!goingTo && Date.now() < goingTo.until;
@@ -5523,13 +5745,36 @@ function wakeFromDim() {
   ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, done, true));
 }
 
+// LCD image retention (display.lcdRetention, #642): an LCD keeps a faint picture of edges that stay for hours, and a few
+// pixels don't move a card's edge far enough. The open page swaps its places left to right every ten minutes, counted
+// from the moment it was opened, and never within half a minute of a touch: nothing moves away from under a finger.
+const MIRROR_MS = 600_000;
+let mirroredPage = -1; // the page whose places are swapped now
+let mirrorOpen = null, mirrorSince = 0;
+function applyMirror(on) {
+  const now = Date.now(), open = pages[curPage]?.id;
+  if (open !== mirrorOpen) { mirrorOpen = open; mirrorSince = now; }
+  const want = on && Math.floor((now - mirrorSince) / MIRROR_MS) % 2 === 1 ? curPage : -1;
+  if (want === mirroredPage) return;
+  // the page in sight waits for the finger; one that was left, or the option switched off, goes back at once
+  if (on && (want === curPage || mirroredPage === curPage) && now - lastTouch < 30_000) return;
+  const was = mirroredPage;
+  mirroredPage = want;
+  for (const pi of new Set([was, want])) if (pi >= 0) reflowPage(pi);
+}
+
 export function applyBurnIn() {
   const d = cfg.display || {};
-  const shift = d.pixelShift === true && !PREVIEW;
+  const lcd = d.lcdRetention === true && !PREVIEW;
+  // the saved places while cards are being moved; after that the touch on Done holds the swap back like any other
+  applyMirror(lcd && !document.body.classList.contains('card-edit'));
+  const shift = (d.pixelShift === true || d.lcdRetention === true) && !PREVIEW;
   const distance = d.pixelShiftDistance === 4 || d.pixelShiftDistance === 8 ? d.pixelShiftDistance : 2;
   document.body.classList.toggle('shifted', shift);
   document.body.classList.toggle('shifted-grid', shift && distance > 2);
-  const step = shift ? Math.floor(Date.now() / SHIFT_MS) % SHIFT.length : -1;
+  // with the LCD option the shift waits for the finger as well
+  const held = lcd && shiftStep >= 0 && Date.now() - lastTouch < 30_000;
+  const step = !shift ? -1 : held ? shiftStep : Math.floor(Date.now() / SHIFT_MS) % SHIFT.length;
   if (step !== shiftStep || distance !== shiftDistance) {
     shiftStep = step;
     shiftDistance = distance;
@@ -5694,6 +5939,7 @@ async function loadCustomFont(font, mapped, key) {
     customFontKey = key;
     customFontWant = null;
     customFontWait = 0;
+    window.dispatchEvent(new Event('phonebox-fontstyle')); // texts measured in the font before fit themselves again
   } catch (_) {
     if (url) URL.revokeObjectURL(url);
     if (customFontWant !== key) return;
@@ -5719,7 +5965,7 @@ function applyCustomFont() {
   else if (key !== customFontWant) {
     // another file: the old one goes now, so a new one that fails to load leaves the original font, not the old file.
     // New weights for the same file keep it until the new faces are ready.
-    if (customFontBytes && customFontBytes.rev !== font.rev) dropCustomFont();
+    if (customFontBytes && customFontBytes.rev !== font.rev) { dropCustomFont(); window.dispatchEvent(new Event('phonebox-fontstyle')); }
     loadCustomFont(font, mapped, key);
   }
 }
@@ -5739,6 +5985,8 @@ let paintedTheme = null; // the palette the mounted widgets were drawn with
 function repaintWidgets(theme) {
   if (theme === paintedTheme) return;
   paintedTheme = theme;
+  cssVars.clear(); // the observers tell only after this
+  lookCount++;
   for (const m of mounted) {
     try { m.inst.theme?.(); } catch (e) { console.warn(m.ctx.w.type, e); }
     m.dirty = true; // pages out of view redraw when they come into view
@@ -5771,6 +6019,7 @@ function applyTheme() {
     document.documentElement.dataset.fontStyle = fontStyle;
     window.dispatchEvent(new Event('phonebox-fontstyle'));
   }
+  cssVars.clear(); // widgets built right after this read the new colours; the observers tell only later
   depthMotion(name === 'depth');
   return name;
 }
@@ -6207,6 +6456,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // what the paused panel skipped is fetched at once, not at the next interval
 function wokeUp() {
+  if (bridge?.weatherLocation) loadWeather();
   refreshPhonePlayersOnWake();
   renderMinimizeEntries(); // the default home app or the pinning may have changed while the panel was away
   if (!online) return;
@@ -6219,10 +6469,11 @@ function wokeUp() {
   if (anyNeeds('work') && !streaming()) loadWork();
 }
 
-// Failed polls in a row. While the agent can't be reached, the poll waits 2, 4, 8 and then 10 s between attempts instead
-// of 1 s (#1035): each attempt costs the app a connection, and 10 s is still a quick return once the computer is back.
+// Failed polls in a row. While the agent can't be reached, the poll goes on every second for a moment, as a restarted
+// agent is back in seconds (#2441), then waits 2, 4, 8 and then 10 s between attempts (#1035): each attempt costs the app a connection, and 10 s is still a quick return once the computer is back.
 let pollFails = 0;
-export const pollWait = (fails) => (fails > 0 ? Math.min(10_000, 1000 * 2 ** fails) : 1000);
+const QUICK_POLLS = 8;
+export const pollWait = (fails) => (fails > QUICK_POLLS ? Math.min(10_000, 1000 * 2 ** (fails - QUICK_POLLS)) : 1000);
 
 export async function poll() {
   // a pending replay must go through even while the stream is live: the stream only sends events newer than

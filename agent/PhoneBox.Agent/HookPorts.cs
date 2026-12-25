@@ -61,8 +61,8 @@ internal static class HookPorts
             [CursorHook.Endpoint],
             (port, only) => CursorHook.ConfigureAll(true, port, c.Claude.TimeoutSec, c.Cursor.WatchWsl, only)),
         // its Elicitation hook is written by hand (docs/WORKBUDDY.md): Install leaves it as it is
-        new("WorkBuddy", () => new([WorkBuddyHook.SettingsPath]), [WorkBuddyHook.Endpoint],
-            (port, _) => WorkBuddyHook.Configure(true, port, c.WorkBuddy.TimeoutSec), [WorkBuddyHook.ElicitationEndpoint]),
+        new("WorkBuddy", () => new([.. WorkBuddyHook.SettingsPaths]), [WorkBuddyHook.Endpoint],
+            (port, only) => WorkBuddyHook.Configure(true, port, c.WorkBuddy.TimeoutSec, only), [WorkBuddyHook.ElicitationEndpoint]),
         new("Pi", () => new([.. PiHook.Targets().Select(t => t.Path)]), [PiHook.Endpoint],
             (port, only) => PiHook.ConfigureAll(true, port, c.Claude.TimeoutSec, only: only)),
         new("Antigravity", () => new([AntigravityHook.HooksPath]), [AntigravityHook.Endpoint],

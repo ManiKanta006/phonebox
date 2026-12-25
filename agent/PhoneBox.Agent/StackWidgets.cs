@@ -33,6 +33,8 @@ internal static class StackWidgets
     public static Dictionary<string, JsonElement>? PublicOptions(WidgetConfig w)
     {
         if (w.Type == "command") return w.Options?.Where(o => o.Key is "title" or "interval").ToDictionary();
+        // the Task board's repositories stay on this computer: their names can be private
+        if (w.Type == TrelloMonitor.WidgetType) return w.Options?.Where(o => o.Key is not ("repos" or "label")).ToDictionary();
         if (w.Type == "ha-voice") return PublicHaVoiceOptions(w.Options);
         if (w.Type != "stack" || w.Options is null) return w.Options;
         var options = w.Options.ToDictionary();

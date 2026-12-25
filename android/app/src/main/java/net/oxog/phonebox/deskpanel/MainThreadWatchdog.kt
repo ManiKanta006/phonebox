@@ -33,6 +33,17 @@ class MainThreadWatchdog(
         })
     }
 
+    /**
+     * The ticks start again after a pause in them (the panel was in the background): the time without ticks is not
+     * the main thread's silence, so the clock starts from now.
+     */
+    fun rearm() {
+        synchronized(lock) {
+            lastBeat = now()
+            reported = false
+        }
+    }
+
     companion object {
         /** How often [tick] should run, and how long a silent main thread is a stall. */
         const val TICK_MS = 5_000L

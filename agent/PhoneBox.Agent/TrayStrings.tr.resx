@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>{0} USB ile takılı ve güvenmenizi bekliyor. Ayarları açmak için tıklayın.</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>PhoneBox paneli telefonda açamadı. Telefonun hâlâ bağlı olduğunu kontrol edip yeniden deneyin.</value>
+    </data>
 </root>

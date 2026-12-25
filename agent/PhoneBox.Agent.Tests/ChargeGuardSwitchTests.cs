@@ -3,6 +3,8 @@ using PhoneBox.Agent;
 using Xunit;
 
 /// <summary>The charge guard's desktop test switch and its recovery of a supply it still tracks as off.</summary>
+// ChargeGuard's battery report is one for the process: the tests that check it run one at a time
+[Collection("Charge guard report")]
 public sealed class ChargeGuardSwitchTests
 {
     [Fact]

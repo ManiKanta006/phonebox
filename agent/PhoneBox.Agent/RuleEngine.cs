@@ -98,6 +98,7 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
         var rules = all.Where(r => r.Enabled).ToList();
         var keys = rules.ToDictionary(r => JsonSerializer.Serialize(r), r => r);
         var paused = PausedUntil() is not null;
+        NewFrontPass(!paused && rules.Any(r => r.Uses("title-in-front") || r.Uses("url-in-front")));
 
         foreach (var (key, st) in _states.Where(kv => paused || !keys.ContainsKey(kv.Key)).ToList())
         {
@@ -562,6 +563,13 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
                 var ok = m is { Playing: true } && (names.Length == 0 || names.Any(n => m.App.Contains(n, StringComparison.OrdinalIgnoreCase)));
                 return ok ? (true, string.IsNullOrEmpty(m!.Artist) ? m.Title : $"{m.Title} · {m.Artist}") : (false, "");
             }
+            // like a window's title below: what matched stays out of the detail, which goes to the phone and into the log
+            case "media-title":
+            {
+                var m = MediaProbe is not null ? MediaProbe() : media.Snapshot();
+                return (m is { Playing: true } && names.Any(n => (m.Title ?? "").Contains(n, StringComparison.OrdinalIgnoreCase)
+                    || (m.Artist ?? "").Contains(n, StringComparison.OrdinalIgnoreCase)), "");
+            }
             case "process-running":
             {
                 var procs = Processes();
@@ -575,6 +583,11 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
                 var hit = front is not null && names.Any(n => front.Contains(n, StringComparison.OrdinalIgnoreCase));
                 return hit ? (true, front!) : (false, "");
             }
+            // the title and the address stay out of the detail: it goes to the phone and into the log
+            case "title-in-front":
+                return (FrontTitle() is { } title && names.Any(n => title.Contains(n, StringComparison.OrdinalIgnoreCase)), "");
+            case "url-in-front":
+                return (FrontUrl() is { } url && names.Any(n => SiteAddress.Matches(url, n)), "");
             case "mic-in-use":
             case "camera-in-use":
             {
@@ -861,7 +874,53 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
         return _front;
     }
 
+    /// <summary>For tests: a fake window title and browser address instead of the OS probes.</summary>
+    internal Func<string?>? TitleProbe, UrlProbe;
+
+    /// <summary>For tests: what plays, instead of the computer's media session.</summary>
+    internal Func<MediaSnapshot?>? MediaProbe;
+
+    /// <summary>
+    /// A new pass looks at the window in front afresh; while no rule asks for its title or address, neither is kept.
+    /// </summary>
+    private void NewFrontPass(bool asked)
+    {
 #if WINDOWS
+        _sample = null;
+        if (!asked) _browser.Forget();
+#else
+        if (!asked) (_title, _titleAt) = (null, 0);
+#endif
+    }
+
+#if WINDOWS
+    private readonly FrontBrowser _browser = new();
+    // one look at the window per pass, so a title and an address in the same rule are of the same window
+    private (FrontWindow.Owner? Front, string Title)? _sample;
+    private string? _url;
+    private bool _urlRead;
+
+    private (FrontWindow.Owner? Front, string Title) Sample()
+    {
+        if (_sample is { } known) return known;
+        var front = FrontWindow.Current();
+        (_url, _urlRead) = (null, false);
+        _sample = (front, front is null ? "" : FrontWindow.Title(front.Window));
+        return _sample.Value;
+    }
+
+    /// <summary>The title of the window in front, or null when it cannot be told.</summary>
+    private string? FrontTitle() => TitleProbe is not null ? TitleProbe() : Sample() is { Front: not null } s ? s.Title : null;
+
+    /// <summary>The address in the browser in front, or null.</summary>
+    private string? FrontUrl()
+    {
+        if (UrlProbe is not null) return UrlProbe();
+        var (front, title) = Sample();
+        if (!_urlRead) (_url, _urlRead) = (_browser.Address(front, title), true);
+        return _url;
+    }
+
     private static string? FrontAppOs() => FrontWindow.Current()?.Process;
 #else
     /// <summary>KDE Plasma under Wayland: KWin reports the window in front. Made on an ask; while this isn't (yet) such a
@@ -877,6 +936,30 @@ public sealed class RuleEngine(ConfigStore config, PushStore push, SessionMonito
             _kwin = KWinFrontWindow.TryCreate();
         }
         return _kwin;
+    }
+
+    private string? _title;
+    private long _titleAt;
+
+    /// <summary>The title of the window in front, or null when it cannot be told.</summary>
+    private string? FrontTitle()
+    {
+        if (TitleProbe is not null) return TitleProbe();
+        if (_titleAt != 0 && Environment.TickCount64 - _titleAt < 1500) return _title;
+        _title = FrontTitleOs();
+        _titleAt = Environment.TickCount64;
+        return _title;
+    }
+
+    /// <summary>The address in the browser in front: Windows only.</summary>
+    private string? FrontUrl() => UrlProbe?.Invoke();
+
+    private static string? FrontTitleOs()
+    {
+        // the same ways as the app in front, but not under Wayland: KWin's script leaves titles alone
+        if (OperatingSystem.IsMacOS())
+            return Sh.Run("osascript", "-e", "tell application \"System Events\" to get name of front window of (first process whose frontmost is true)")?.Trim();
+        return Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") is null ? Sh.Run("xdotool", "getactivewindow", "getwindowname")?.Trim() : null;
     }
 
     private string? FrontAppOs()

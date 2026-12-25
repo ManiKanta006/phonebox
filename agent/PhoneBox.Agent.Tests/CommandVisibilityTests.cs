@@ -46,6 +46,64 @@ public sealed class CommandVisibilityTests
         Assert.False(f.Ran);
     }
 
+    // A quit, an update or a restart while a command runs: the command ends now, not at its 20 s limit or never.
+    [Fact]
+    public async Task ACommandStillRunningWhenTheAgentStopsIsEndedWithIt()
+    {
+        var dir = Directory.CreateTempSubdirectory("pb-cmd-stop-").FullName;
+        try
+        {
+            var pidFile = Path.Combine(dir, "pid");
+            static string Ps(string s) => "'" + s.Replace("'", "''") + "'";
+            static string Sh(string s) => "'" + s.Replace("'", "'\\''") + "'";
+            var store = new ConfigStore(Path.Combine(dir, "config.json"));
+            var error = store.Save(JsonSerializer.Serialize(new { pages = new object[] {
+                new { id = "home", enabled = true, widgets = new[] { new { type = "clock" } } },
+                new { id = "cmds", enabled = true, widgets = new[] { new { id = "long", type = "command", options = new {
+                    command = $"[IO.File]::WriteAllText({Ps(pidFile)},[string]$PID); Start-Sleep -Seconds 60",
+                    commandUnix = $"printf '%s' $$ > {Sh(pidFile)}; sleep 60" } } } },
+            } }));
+            Assert.Null(error);
+            using var stopping = new CancellationTokenSource();
+            Task? run = null;
+            var runner = new CommandRunner(store, NullLogger<CommandRunner>.Instance, new StoppingLifetime(stopping.Token))
+            {
+                StartWorker = work => run = Task.Run(work),
+            };
+            Assert.NotNull(runner.Get("cmds", "long"));
+            // read once the shell has written it, and closed it: a read while its handle is still open fails on Windows
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            var pid = 0;
+            while (pid == 0)
+            {
+                try { if (File.Exists(pidFile)) int.TryParse(File.ReadAllText(pidFile).Trim(), out pid); }
+                catch (IOException) when (DateTime.UtcNow < deadline) { }
+                if (pid == 0) { Assert.True(DateTime.UtcNow < deadline, "the command never started"); await Task.Delay(20); }
+            }
+
+            var timer = Stopwatch.StartNew();
+            stopping.Cancel();
+            await run!.WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.True(timer.Elapsed < TimeSpan.FromSeconds(15)); // not the 20 s limit
+            Assert.Equal("stopped with the agent", runner.Get("cmds", "long")!.Output);
+            try
+            {
+                using var shell = Process.GetProcessById(pid);
+                Assert.True(shell.WaitForExit(5000), "the command's shell is still running");
+            }
+            catch (ArgumentException) { } // gone already
+        }
+        finally { try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    private sealed class StoppingLifetime(CancellationToken stopping) : Microsoft.Extensions.Hosting.IHostApplicationLifetime
+    {
+        public CancellationToken ApplicationStarted => CancellationToken.None;
+        public CancellationToken ApplicationStopping => stopping;
+        public CancellationToken ApplicationStopped => CancellationToken.None;
+        public void StopApplication() { }
+    }
+
     [Fact]
     public async Task RetiredInFlightCommandDoesNotPublishClockRollbackRefreshesAndSurrogatesStayIntact()
     {

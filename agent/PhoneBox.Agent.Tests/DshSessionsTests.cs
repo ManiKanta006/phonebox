@@ -11,6 +11,7 @@ namespace PhoneBox.Agent.Tests;
 /// The DSH session reader: the phone shows a DSH row from the session log, which is a zstd stream of JSON lines (a
 /// header, then one event per line). The tests build that file themselves, so nothing depends on a real DSH install.
 /// </summary>
+[Collection("dsh-transcript-cache")]
 public sealed class DshSessionsTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "dsh-sessions-" + Guid.NewGuid().ToString("N"));
@@ -233,6 +234,72 @@ public sealed class DshSessionsTests : IDisposable
         // the same home-relative form the plugin discovery accepts
         Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "dsh", "sessions"),
             SessionMonitor.DshSessionsRoot("~/dsh"));
+    }
+
+    /// <summary>
+    /// The endpoint the phone calls, not just the parser: both switches, the rows the monitor published (that is where
+    /// the session and its log path come from) and the projection. An empty running list — the bug this replaces —
+    /// would answer with an empty conversation.
+    /// </summary>
+    [Fact]
+    public void TheConversationEndpointAnswersForAPublishedSession()
+    {
+        WriteSession("e1e2e3e4-0000-0000-0000-000000000001", "/work/demo", 1_700_000_000_000,
+            Event("user/message", 1, 1_700_000_001_000,
+                """{"content":[{"type":"text","text":"fix the build"}],"source":{"kind":"user"},"role":"user","id":"u1"}"""),
+            Event("assistant/message", 2, 1_700_000_002_000,
+                """{"message":{"role":"assistant","content":[{"type":"text","text":"On it."}]},"usage":{"totalTokens":10}}"""));
+
+        var cfgPath = Path.Combine(_root, "config.json");
+        File.WriteAllText(cfgPath, """{"dsh":{"sessions":true,"shareConversation":true}}""");
+        var config = new ConfigStore(cfgPath);
+        var monitor = new SessionMonitor(NullLogger<SessionMonitor>.Instance, config);
+        monitor.Sessions = monitor.ReadDsh(_root, titles: true).ToList(); // what the periodic scan publishes
+
+        var json = JsonSerializer.Serialize(DshTranscript.ForEndpoint(config, monitor,
+            "dsh:session-e1e2e3e4-0000-0000-0000-000000000001"));
+        Assert.Contains("fix the build", json);
+        Assert.Contains("On it.", json);
+    }
+
+    [Fact]
+    public void ClearDshCacheClearsTheConversationViewToo()
+    {
+        var path = WriteSession("e1e2e3e4-0000-0000-0000-000000000002", "/work/demo", 1_700_000_000_000,
+            Event("user/message", 1, 1_700_000_001_000,
+                """{"content":[{"type":"text","text":"secret"}],"source":{"kind":"user"},"role":"user","id":"u1"}"""));
+        var row = new AgentSession("dsh:session-e1e2e3e4-0000-0000-0000-000000000002", "dsh", "demo", "demo", "idle", null, 0, 0);
+        Assert.Contains("secret", JsonSerializer.Serialize(DshTranscript.ForPhone(true, [row], row.Id, path)));
+
+        File.WriteAllBytes(path, [1, 2, 3, 4, 5]);
+        new SessionMonitor(NullLogger<SessionMonitor>.Instance).ClearDshCache();
+        var after = JsonSerializer.Serialize(DshTranscript.ForPhone(true, [row], row.Id, path));
+        Assert.DoesNotContain("secret", after);
+        Assert.Contains("\"messages\":[]", after);
+    }
+
+    [Fact]
+    public void OversizedLogTakesTitleAndModelFromTheHeadWithoutStaleEffort()
+    {
+        // Incompressible filler pushes this single-frame log above the 8 MB compressed ceiling, so only the first
+        // 4 MB of decoded text is available for title/model. Model B has no effort: model A's effort must not linger.
+        var random = new Random(42);
+        var bytes = new byte[9_000_000];
+        random.NextBytes(bytes);
+        var filler = Convert.ToBase64String(bytes);
+        var path = WriteSession("f1f2f3f4-0000-0000-0000-000000000004", "/work/demo", 1_700_000_000_000,
+            Event("session/title", 1, 1_700_000_001_000, """{"title":"a long one"}"""),
+            Event("request/header", 2, 1_700_000_001_100,
+                """{"header":{"config":{"model":"model-a","reasoningEffort":"high"}}}"""),
+            Event("request/header", 3, 1_700_000_001_200, """{"header":{"config":{"model":"model-b"}}}"""),
+            Event("user/message", 4, 1_700_000_002_000,
+                "{\"content\":[{\"type\":\"text\",\"text\":\"" + filler + "\"}],\"source\":{\"kind\":\"user\"},\"role\":\"user\",\"id\":\"u1\"}"));
+        Assert.True(new FileInfo(path).Length > 8 * 1024 * 1024);
+
+        var row = Assert.Single(Read(titles: true));
+        Assert.Equal("a long one", row.Title);
+        Assert.Equal("model-b", row.Model);
+        Assert.Null(row.Effort);
     }
 
     [Fact]

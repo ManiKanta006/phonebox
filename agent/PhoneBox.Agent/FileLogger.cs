@@ -15,13 +15,16 @@ public sealed class FileLoggerProvider : ILoggerProvider
 
     public FileLoggerProvider() : this(LogPath) { }
 
-    internal FileLoggerProvider(string logPath)
+    internal FileLoggerProvider(string logPath) : this(Open(logPath)) { }
+
+    internal FileLoggerProvider(Stream log) => _writer = new StreamWriter(log) { AutoFlush = true };
+
+    private static FileStream Open(string logPath)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
         var fi = new FileInfo(logPath);
         var append = !(fi.Exists && fi.Length > 2 * 1024 * 1024); // start over once it exceeds 2 MB
-        _writer = new StreamWriter(new FileStream(logPath, append ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
-        { AutoFlush = true };
+        return new FileStream(logPath, append ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
     }
 
     public ILogger CreateLogger(string category) => new FileLogger(this, category);
@@ -32,14 +35,22 @@ public sealed class FileLoggerProvider : ILoggerProvider
         {
             if (_disposed) return;
             _disposed = true;
-            _writer.Dispose();
+            try { _writer.Dispose(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
     }
 
+    /// <summary>
+    /// A line that can't be written (a full disk) is lost and nothing else: the logging infrastructure hands a provider's
+    /// exception on to whoever logged, so the request or the background service that only wanted to say something would fail.
+    /// </summary>
     private void Write(string line)
     {
         lock (_lock)
-            if (!_disposed) _writer.WriteLine(line);
+        {
+            if (_disposed) return;
+            try { _writer.WriteLine(line); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
     }
 
     /// <summary>

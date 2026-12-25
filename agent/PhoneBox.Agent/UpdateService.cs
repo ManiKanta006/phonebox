@@ -15,7 +15,7 @@ public sealed record UpdateStatus(string AgentVersion, string? AppVersion, strin
 /// PhoneBoxAgent-&lt;v&gt;-&lt;rid&gt;.zip, rid = win-x64, win-arm64, linux-x64, linux-arm64, osx-arm64 or osx-x64):
 ///  - phone: installed with "adb install -r" while the phone is on USB (no prompt on the phone). Android refuses
 ///    an APK signed with a different key, and the agent never uninstalls to force it.
-///  - agent: files are swapped in place (running files are renamed to *.old, which Windows allows) and the agent
+///  - agent: files are swapped in place, all or nothing (running files are renamed to *.old, which Windows allows; AgentSwap) and the agent
 ///    restarts itself. Only when running from the installed location, never from a build folder. An agent running
 ///    from PhoneBox.app (the macOS disk image, PhoneBox-&lt;v&gt;-&lt;rid&gt;.dmg) replaces the whole app from the new image.
 /// </summary>
@@ -724,19 +724,8 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         ZipFile.ExtractToDirectory(zip, staging);
         if (!File.Exists(Path.Combine(staging, ExeName))) throw new InvalidOperationException($"the agent package has no {ExeName}");
 
-        foreach (var src in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories))
-        {
-            var rel = Path.GetRelativePath(staging, src);
-            var dst = Path.Combine(InstallDir, rel);
-            Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
-            if (File.Exists(dst))
-            {
-                var old = dst + ".old";
-                if (File.Exists(old)) File.Delete(old);
-                File.Move(dst, old); // works even while the file is in use
-            }
-            File.Move(src, dst);
-        }
+        // all or nothing: a failure part way moves back what was moved (AgentSwap)
+        AgentSwap.Apply(staging, InstallDir);
         if (!OperatingSystem.IsWindows()) // zip files do not keep the executable bit
             File.SetUnixFileMode(Path.Combine(InstallDir, ExeName), (UnixFileMode)0b111_101_101);
         log.LogInformation("agent updated to {Version}, restarting", _latest.Version);
@@ -1267,6 +1256,131 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
             log.LogWarning("{Name} does not match the release checksum; downloading it again", asset);
         }
         throw new InvalidOperationException($"{asset} does not match the release checksum; the update was not installed");
+    }
+}
+
+/// <summary>
+/// Puts a staged agent into the install folder, all or nothing: each file in place is renamed aside (a running one too,
+/// which Windows allows), then the new one is moved in. Any failure - a file an antivirus scan holds, a full disk - moves
+/// back what was moved, so the folder is never left half new, half old. A name aside still in use (the running image
+/// after an earlier try) is never needed: the next free one is taken, and the start after the restart removes them all.
+/// </summary>
+internal static class AgentSwap
+{
+    /// <summary>Tries for each move back: a scan holds a file only briefly (5 tries over about 2 s).</summary>
+    internal const int Tries = 5;
+    internal static readonly TimeSpan TryPause = TimeSpan.FromMilliseconds(500);
+
+    internal static void Apply(string staging, string installDir, Action<string, string>? move = null, Action<TimeSpan>? pause = null,
+        Action<string, string>? copy = null)
+    {
+        move ??= (from, to) => File.Move(from, to);
+        copy ??= (from, to) => File.Copy(from, to);
+        pause ??= Thread.Sleep;
+        var done = new List<(string Dst, string? Aside, bool Placed)>();
+        try
+        {
+            // the agent's executable goes last: a failure on any other file never touches it
+            var files = Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories)
+                .OrderBy(src => IsExecutable(staging, src) ? 1 : 0).ThenBy(src => src, StringComparer.Ordinal);
+            foreach (var src in files)
+            {
+                var dst = Path.Combine(installDir, Path.GetRelativePath(staging, src));
+                Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
+                string? aside = null;
+                if (File.Exists(dst))
+                {
+                    aside = FreeAsideName(dst);
+                    move(dst, aside);
+                }
+                done.Add((dst, aside, false));
+                try { move(src, dst); }
+                catch
+                {
+                    // dst was free before this move, so a file there now is what a move across volumes copied before it
+                    // failed: gone, or the old one could not take its place again
+                    try { File.Delete(dst); } catch { }
+                    throw;
+                }
+                done[^1] = (dst, aside, true);
+            }
+        }
+        catch (Exception failure)
+        {
+            // back in reverse order. The new copy is first moved out of the way, never deleted, then the old one moved back;
+            // each move is tried a few times. If the old one cannot come back, the new one goes back, and failing that a copy
+            // of the old one: no file of the agent is ever missing. What could not be put back is said with the failure.
+            bool Retry(string from, string to)
+            {
+                for (var i = 0; ; i++)
+                {
+                    try { move(from, to); return true; }
+                    catch (Exception) when (i < Tries - 1) { pause(TryPause); }
+                    catch (Exception) { return false; }
+                }
+            }
+            // copied to a name of its own first, and moved in only once whole: a copy cut short never takes dst's place
+            bool Copy(string from, string to)
+            {
+                string? tmp = null;
+                try
+                {
+                    tmp = FreeAsideName(to + ".copy");
+                    copy(from, tmp);
+                    if (Retry(tmp, to)) return true;
+                }
+                catch { }
+                if (tmp is not null) try { File.Delete(tmp); } catch { }
+                return false;
+            }
+            string? Aside(string dst) { try { return FreeAsideName(dst + ".new"); } catch { return null; } } // no free name
+            var notBack = new List<string>();
+            for (var i = done.Count - 1; i >= 0; i--)
+            {
+                var (dst, aside, placed) = done[i];
+                string? parked = null;
+                if (placed && aside is not null)
+                {
+                    parked = Aside(dst);
+                    if (parked is null || !Retry(dst, parked)) { notBack.Add(Path.GetFileName(dst)); continue; } // the new one stays, the old one aside
+                }
+                if (aside is null)
+                {
+                    // a file the old install didn't have: moved out, and so out of the way of the old install
+                    if (placed && (Aside(dst) is not { } away || !Retry(dst, away))) notBack.Add(Path.GetFileName(dst));
+                    continue;
+                }
+                if (Retry(aside, dst))
+                {
+                    if (parked is not null) try { File.Delete(parked); } catch { } // a .old: removed at a later start anyway
+                    continue;
+                }
+                if (Copy(aside, dst)) continue; // the old one is read, not moved: whole again, its .old goes at a later start
+                if (parked is not null && Retry(parked, dst)) { notBack.Add(Path.GetFileName(dst)); continue; } // the new one is back
+                notBack.Add($"{Path.GetFileName(dst)} (missing; copies in {Path.GetFileName(aside)}{(parked is null ? "" : " and " + Path.GetFileName(parked))})");
+            }
+            if (notBack.Count == 0) throw;
+            throw new IOException($"{failure.Message}; could not put back: {string.Join(", ", notBack)}", failure);
+        }
+    }
+
+    private static bool IsExecutable(string staging, string src) =>
+        Path.GetDirectoryName(Path.GetRelativePath(staging, src)) is "" or null
+        && Path.GetFileName(src) is "PhoneBoxAgent.exe" or "PhoneBoxAgent";
+
+    /// <summary>
+    /// [dst].old, or [dst].1.old, [dst].2.old... when that is still there and cannot be removed (in use). Every one ends in
+    /// .old, so CleanupOldFiles finds them.
+    /// </summary>
+    internal static string FreeAsideName(string dst)
+    {
+        for (var n = 0; n < 100; n++)
+        {
+            var aside = n == 0 ? dst + ".old" : $"{dst}.{n}.old";
+            if (!File.Exists(aside)) return aside;
+            try { File.Delete(aside); return aside; } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        throw new IOException($"no free name to put {Path.GetFileName(dst)} aside");
     }
 }
 

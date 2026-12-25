@@ -15,14 +15,17 @@ public sealed class Tray : IHostedService
     private readonly AdbReverse _adb;
     private readonly ConfigStore _config;
     private readonly UsbTrust? _trust;
+    private readonly ILogger<Tray>? _log;
     private static readonly ResourceManager Strings = new("PhoneBox.Agent.TrayStrings", typeof(Tray).Assembly);
     private Thread? _thread;
     private ApplicationContext? _ctx;
     private Control? _invoker;
     private NotifyIcon? _icon;
 
-    public Tray(IHostApplicationLifetime life, AdbReverse adb, AgentEndpoint endpoint, ConfigStore config, UsbTrust? trust = null)
+    public Tray(IHostApplicationLifetime life, AdbReverse adb, AgentEndpoint endpoint, ConfigStore config, UsbTrust? trust = null,
+        ILogger<Tray>? log = null)
     {
+        _log = log;
         SettingsUrl = endpoint.SettingsUrl;
         _life = life;
         _adb = adb;
@@ -82,6 +85,10 @@ public sealed class Tray : IHostedService
 
     private void Run()
     {
+        // whatever a menu item or a timer here throws is logged, never the WinForms "Unhandled exception" dialog, whose
+        // Quit button would end the agent; the items say what failed themselves where it matters
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => _log?.LogWarning("tray: {Msg}", e.Exception.Message);
         Application.EnableVisualStyles();
         // Invisible control used to marshal calls onto this UI thread (its handle is created here).
         var host = new Control();
@@ -101,16 +108,32 @@ public sealed class Tray : IHostedService
         var settings = new ToolStripMenuItem("", null, (_, _) => OpenUrl(SettingsUrl)) { Font = new Font(menu.Font, FontStyle.Bold) };
         menu.Items.Add(settings);
         // cancelled while Windows is ending the session (no adb is started then, for at most a minute): nothing to show
-        var openPanel = menu.Items.Add("", null, async (_, _) => { try { await _adb.OpenPanelAsync(); } catch (OperationCanceledException) { } });
+        var openPanel = menu.Items.Add("", null, async (_, _) =>
+        {
+            try { await _adb.OpenPanelAsync(); }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                // the phone was unplugged since the last look, adb refused, or it took too long: say so, the agent goes on
+                _log?.LogWarning("tray: opening the panel failed: {Msg}", ex.Message);
+                try { _icon?.ShowBalloonTip(10_000, "PhoneBox", Text("openPanelFailed", UiCulture()), ToolTipIcon.Warning); } catch { }
+            }
+        });
         menu.Items.Add(new ToolStripSeparator());
         var editConfig = menu.Items.Add("", null, (_, _) => OpenInEditor(AppPaths.ConfigPath));
         var openLog = menu.Items.Add("", null, (_, _) => OpenInEditor(AppPaths.LogPath));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(autostart);
         menu.Items.Add(new ToolStripSeparator());
-        var quit = menu.Items.Add("", null, (_, _) => _life.StopApplication());
+        var quit = menu.Items.Add("", null, (_, _) =>
+        {
+            try { _life.StopApplication(); }
+            catch (Exception ex) { _log?.LogWarning("tray: quit: {Msg}", ex.Message); }
+        });
         menu.Opening += (_, _) =>
         {
+          try
+          {
             var culture = UiCulture();
             menu.RightToLeft = culture.TextInfo.IsRightToLeft ? RightToLeft.Yes : RightToLeft.No;
             settings.Text = Text("settings", culture);
@@ -122,6 +145,8 @@ public sealed class Tray : IHostedService
             status.Text = Status(culture);
             _icon!.Text = Tooltip(culture);
             autostart.Checked = File.Exists(AppPaths.StartupShortcut);
+          }
+          catch (Exception ex) { _log?.LogWarning("tray: menu: {Msg}", ex.Message); }
         };
 
         _icon = new NotifyIcon
@@ -160,8 +185,12 @@ public sealed class Tray : IHostedService
         using var linkTimer = new System.Windows.Forms.Timer { Interval = 3000 };
         linkTimer.Tick += (_, _) =>
         {
-            var text = Tooltip(UiCulture());
-            if (_icon.Text != text) _icon.Text = text;
+            try
+            {
+                var text = Tooltip(UiCulture());
+                if (_icon.Text != text) _icon.Text = text;
+            }
+            catch (Exception ex) { _log?.LogDebug("tray: tooltip: {Msg}", ex.Message); }
         };
         linkTimer.Start();
 

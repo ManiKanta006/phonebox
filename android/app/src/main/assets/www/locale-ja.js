@@ -8,6 +8,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.approvals.dshSessions": "DSH のセッションを AI セッションウィジェットに表示",
       "s.approvals.dshTitles": "DSH のセッションタイトルをスマートフォンに表示（DSH が最初のプロンプトから作成します）",
       "s.approvals.dshHome": "DSH のホームフォルダ（空 = DSH_HOME、それ以外は ~/.dsh）",
+      "s.approvals.dshConversation": "会話をスマートフォンに表示（セッションログにはあなたのプロンプトと返信が入っています）",
       "s.ap.widgetSettingsTab": "設定",
       "s.ap.widgetAppearanceTab": "外観",
       "s.ap.useGlobalFill": "グローバルなウィジェットの塗りを使用",

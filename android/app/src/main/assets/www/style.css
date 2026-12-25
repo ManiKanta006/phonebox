@@ -217,6 +217,10 @@ body.page-edges-cutout .page { --pad-l: 14px; --pad-r: 14px; }
 #dots .dot:focus-visible i { box-shadow: 0 0 0 1.5px var(--accent, #fff); }
 #dots .dot.pb-focus-visible i { box-shadow: 0 0 0 1.5px var(--accent, #fff); }
 #dots .dot.aim i { background: rgba(255, 255, 255, 0.9); transform: scale(1.5); }
+/* unread warnings or errors in a Notifications widget of that page */
+#dots .dot.has-alert { position: relative; }
+#dots .dot.has-alert::after { content: ''; position: absolute; top: 2px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--ac); }
+#dots.pagebar .dot.has-alert::after { top: 5px; right: 5px; width: 8px; height: 8px; }
 #dots i { transition: width .25s, background .25s, transform .15s; }
 body.dots-hidden:not(.on-sub-page) #dots { display: none; }
 /* on a sub page the way back takes the place of the dots, also when the dots are turned off; a page bar that is always
@@ -930,6 +934,10 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
   container-type: size;
 }
 .q-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: none; font-size: 15px; font-size: clamp(14px, calc(9px + 2cqmin), 21px); }
+/* Page dots sit on the card header. Leave them that room so the provider name ends before the first dot. */
+.q-card.q-paged .q-head { gap: 4px; padding-inline-end: calc(var(--q-dots, 3) * 11px - 2px); }
+.q-card.q-short.q-paged .q-logo { display: none; } /* the whole name says more than the sign and half of it */
+.q-card.q-short .q-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; }
 .q-logo { font-size: 1.13em; color: var(--q); line-height: 1; align-self: center; }
 .q-name { font-size: 1em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .q-plan { font-size: .73em; color: var(--q); background: color-mix(in srgb, var(--q) 15%, transparent); padding: 2px 8px; border-radius: 7px; font-weight: 600; white-space: nowrap; flex: none; max-width: 55%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -990,13 +998,22 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 @container (height < 178px) { .q-overview-card .q-details,
 .q-overview-card .q-foot { display: none; } }
 @container (max-height: 175px) { .q-reset, .q-left, .q-card:not(.q-overview-card) .q-foot { display: none; } }
-@container (max-height: 120px) { .q-meta { display: none; } .q-rings:not(.q-rings-grid) { grid-template-rows: minmax(0, var(--q-col)); } }
+@container (max-height: 175px) { .q-card-error:not(.q-overview-card) .q-foot { display: flex; } }
+@container (max-height: 120px) { .q-plan, .q-upd, .q-left, .q-reset, .q-pace { display: none; } .q-head { font-size: 13px; } .q-rings { column-gap: 4px; } .q-meta { padding-top: 0; overflow: hidden; } .q-label { font-size: 9px; overflow: hidden; overflow-wrap: normal; word-break: normal; } }
+@container (max-height: 72px) { .q-meta { display: none; } .q-rings:not(.q-rings-grid) { grid-template-rows: minmax(0, var(--q-col)); } }
+/* A 2×2 card keeps its one-line short names even when the card is shorter than 72px. */
+.q-card.q-short .q-meta { display: flex; }
+@container (min-aspect-ratio: 3 / 4) {
+  .q-card.q-short .q-rings:not(.q-rings-grid) { grid-template-rows: minmax(0, var(--q-col)) auto; }
+}
 @container (max-aspect-ratio: 3 / 4) {
   .q-rings:not(.q-rings-grid) { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 100cqw) auto; }
   .q-rings:not(.q-rings-grid) .q-meta { padding-bottom: 6px; }
 }
-/* short and narrow: the labels are hidden, so every row is a dial's (alternating rows would leave a dial in an empty one) */
-@container (max-height: 120px) and (max-aspect-ratio: 3 / 4) { .q-rings:not(.q-rings-grid) { grid-auto-rows: minmax(0, 100cqw); } }
+/* short and narrow: the window name stays under its dial, until the card is too short for both */
+@container (max-height: 120px) and (max-aspect-ratio: 3 / 4) { .q-rings:not(.q-rings-grid) { grid-auto-rows: minmax(0, 100cqw) auto; } }
+@container (max-height: 72px) and (max-aspect-ratio: 3 / 4) { .q-rings:not(.q-rings-grid) { grid-auto-rows: minmax(0, 100cqw); } }
+@container (max-aspect-ratio: 3 / 4) { .q-card.q-short .q-rings:not(.q-rings-grid) { grid-auto-rows: minmax(0, 100cqw) auto; } }
 @container (max-width: 420px) { .q-grid { flex-direction: column; } }
 
 /* ---------- sessions & GitHub ---------- */
@@ -1011,6 +1028,40 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 .wb-light[data-light="red"] { background: var(--err); }
 .w-sum { font-size: 11.5px; color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); grid-auto-rows: minmax(44px, auto); gap: 6px 8px; overflow-y: auto; align-content: start; }
+/* WorkBuddy today card: a compact row of four figures above the session list. The card is a single line of
+   stat items that each hold a number and a label, with a "Today" heading and an optional live count. It is
+   built empty while the switch is off, so it takes no height until the agent sends numbers. */
+.wb-today { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 6px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .03); min-height: 28px; }
+.wb-today:empty { display: none; margin: 0; padding: 0; min-height: 0; }
+.wb-t-head { display: flex; align-items: center; gap: 6px; }
+.wb-t-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--c, #d97757); white-space: nowrap; }
+.wb-t-live { font-size: 10px; color: #fbbf24; white-space: nowrap; }
+.wb-t-grid { display: flex; flex: 1; gap: 8px; flex-wrap: wrap; }
+.wb-t-item { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 36px; }
+.wb-t-item strong { font-size: 13px; font-weight: 700; line-height: 1.2; color: var(--text); }
+.wb-t-item b.add { color: #6ee7b7; }
+.wb-t-item b.del { color: #fca5a5; }
+.wb-t-item span { font-size: 8.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+/* Small widgets: drop the heading into the same row as the figures so the card stays one line and leaves
+   room for the session list below. Both the phone widget and the browser panel share this stylesheet. */
+@container (max-height: 150px) {
+  .wb-today { flex-wrap: nowrap; gap: 4px 8px; padding: 3px 8px; margin-bottom: 3px; min-height: 0; }
+  .wb-t-item strong { font-size: 11px; }
+  .wb-t-item span { font-size: 8px; }
+}
+/* narrow: the heading above, the four figures beside each other in one row */
+@container (max-width: 300px) {
+  .wb-t-head, .wb-t-grid { flex: 1 0 100%; min-width: 0; }
+  .wb-t-grid { flex-wrap: nowrap; }
+  .wb-t-item { flex: 1 1 0; min-width: 0; }
+  .wb-t-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
+}
+@container (max-width: 190px) {
+  .wb-today { gap: 2px 4px; padding: 3px 6px; }
+  .wb-t-grid { gap: 4px; }
+  .wb-t-item { min-width: 26px; }
+  .wb-t-item span { font-size: 7.5px; letter-spacing: 0; }
+}
 /* the List layout (#1147): one session per row across the widget, the title on up to two lines, then an ellipsis */
 .s-list.s-rows { grid-template-columns: 1fr; }
 .s-list.s-rows .sess .nm { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
@@ -1476,6 +1527,8 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
 .ib-i:focus-visible { outline: 2px solid var(--lc); outline-offset: 1px; }
 .ib-i.pb-focus-visible { outline: 2px solid var(--lc); outline-offset: 1px; }
 .ib-h { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.ib-n:not(:empty)::before { content: ' · '; }
+.ib-wrap.ib-new .ib-h span::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-inline-end: 5px; border-radius: 50%; background: var(--lc); vertical-align: 1px; }
 .ib-h b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ib-h span { font-size: 10.5px; color: var(--dim); white-space: nowrap; }
 .ib-t { font-size: 11.5px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
@@ -1489,7 +1542,7 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
 /* ---------- analog clock ---------- */
 .w-analog { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .analog { width: min(100cqh, 100cqw); aspect-ratio: 1; flex: 0 1 auto; min-height: 0; }
-.w-analog:has(.an-l) .analog { width: min(88cqh, 100cqw); }
+.w-analog.an-labelled .analog { width: min(88cqh, 100cqw); }
 .analog .face { fill: rgba(255, 255, 255, .035); stroke: var(--line); stroke-width: .8; }
 .analog .tk { stroke: rgba(255, 255, 255, .25); stroke-width: .6; stroke-linecap: round; }
 .analog .tk.b { stroke: rgba(255, 255, 255, .7); stroke-width: 1.6; }
@@ -2705,6 +2758,9 @@ html.beat-4 .w-onair.on .oa-sign { box-shadow: 0 0 34px rgba(239, 68, 68, .9); }
 .oa-sub { font-size: clamp(10px, 9cqh, 14px); color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .w-onair.on .oa-sub { color: #fecaca; }
 .w-battery, .w-quotaring { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; gap: 1px; }
+.bat-time { white-space: normal; line-height: 1.15; flex: none; }
+.bat-time:empty { display: none; }
+@container (max-height: 120px) { .w-battery.bat-est .g-dial { height: min(48cqh, 80cqw); } } /* room for the third line */
 .g-sub.hot, .qr-bar-reset.hot { color: #f87171; }
 /* Single keeps the ring and label it had before Dual and Bars (#1574): the sizing rules below name only those modes. */
 .w-quotaring.qr-dual-mode .g-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-align: center; }
@@ -2834,6 +2890,33 @@ button.tb-row { cursor: pointer; }
 .tb-done .tb-name { text-decoration: line-through; color: var(--muted); }
 .w-trello.tb-alert .w-sub { color: var(--err); font-weight: 600; }
 @container (max-height: 110px) { .w-trello .tb-where { display: none; } .w-trello .tb-list { gap: 3px; } }
+/* Task board with GitHub as its source: a title bar that takes the sideways swipe, and one issue's tasks below it */
+.w-trello.tl { padding-top: 4px; }
+.tl-bar { flex: none; display: flex; align-items: center; min-height: 40px; touch-action: pan-y; }
+.tl-bar button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.tl-bar .tl-step { flex: none; width: 40px; height: 40px; font-size: 24px; line-height: 1; color: var(--muted); }
+.tl-title { flex: 1; min-width: 0; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.tl-line { display: flex; align-items: baseline; justify-content: center; gap: 7px; max-width: 100%; min-width: 0; }
+.tl-name { font-size: 14px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-count { flex: none; font-size: 12px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tl-more, .tl-place { flex: none; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tl-dots { display: flex; gap: 5px; }
+.tl-dots i { width: 5px; height: 5px; border-radius: 3px; background: var(--dim); }
+.tl-dots i.on { width: 14px; background: var(--accent); }
+.tl .tb-list { gap: 4px; }
+.tl-task, .tl-pick { flex: none; display: flex; align-items: center; gap: 9px; padding: 5px 8px; border-radius: 9px; background: rgba(255, 255, 255, .035); font-size: 13px; text-align: start; }
+.tl-pick { font-family: inherit; color: inherit; border: 1px solid transparent; min-height: 38px; cursor: pointer; }
+.tl-pick.on { border-color: var(--accent); }
+.tl-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tl-box { width: 16px; height: 16px; flex: 0 0 16px; border-radius: 4px; border: 1.5px solid var(--dim); display: grid; place-items: center; font-size: 11px; font-weight: 700; line-height: 1; color: #06080b; }
+button.tl-task { font-family: inherit; color: inherit; border: 0; min-height: 38px; cursor: pointer; }
+.tl-task.busy { opacity: .5; }
+.tl-task.done .tl-box { background: #22c55e; border-color: #22c55e; }
+.tl-task.done .tl-text { color: var(--muted); text-decoration: line-through; }
+.tl-note { flex: none; font-size: 11px; color: var(--muted); padding: 0 8px 4px; }
+body[data-theme="white"] .tl-task, body[data-theme="white"] .tl-pick { background: rgba(0, 0, 0, .04); }
+@container (max-height: 130px) { .tl-dots, .tl-place { display: none; } .w-trello.tl .tl-bar, .w-trello.tl .tl-title { min-height: 32px; } .w-trello.tl .tl-step { height: 32px; } }
+@container (max-width: 220px) { .tl-more { display: none; } .tl-bar .tl-step { width: 30px; margin: 0 -4px; } .tl-line { gap: 5px; } .tl-name { font-size: 13px; } }
 /* Mail: one row per account with its unread count; with several folders, a row for each under it */
 .w-mail { padding: 9px 12px; display: flex; flex-direction: column; gap: 4px; }
 .ml-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -3105,6 +3188,9 @@ body.waking::after { opacity: 0; pointer-events: auto; transition: opacity .2s e
 #nWx { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 20px; }
 #nWx[hidden], #nAodExit[hidden] { display: none; }
 #nWx .ico { width: 1.2em; height: 1.2em; }
+#nNotes { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 18px; font-weight: 600; color: var(--ac); opacity: .8; }
+#nNotes[hidden] { display: none; }
+#nNotes .ico { width: 1.1em; height: 1.1em; }
 .nwx-temp { font-weight: 600; }
 #nAodExit { margin-top: 22px; padding: 10px 22px; border-radius: 999px; border: 1px solid #4a3a33; background: transparent;
   color: inherit; font: inherit; font-size: 15px; }
@@ -3318,6 +3404,7 @@ body.waking::after { opacity: 0; pointer-events: auto; transition: opacity .2s e
 
 .q-dots { position: absolute; top: 10px; right: 14px; display: flex; gap: 5px; align-items: center; z-index: 10; pointer-events: auto; }
 [dir="rtl"] .q-dots { right: auto; left: 14px; }
+.q-place { font-size: 10px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
 .q-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .25); cursor: pointer; transition: all .2s ease; }
 .q-dot.active { background: var(--accent, #2dd4bf); transform: scale(1.3); }
 .q-card.q-card-compact { padding: 8px 10px; }

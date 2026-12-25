@@ -50,4 +50,15 @@ class FlvTest {
         assertThrows(IOException::class.java) { read(start + tag(9, 0, byteArrayOf(0x12, 1, 0, 0, 0, 0))).next() }
         assertThrows(IOException::class.java) { read(start + tag(9, 0, config)).next() } // no picture size
     }
+
+    @Test fun aTagLongerThanAnyFrameIsABrokenStreamAndNothingIsAllocatedForIt() {
+        val size = Flv.MAX_TAG_BYTES + 1
+        // only the tag's header: a reader that allocated and read the body would fail at the end of the stream instead
+        val head = byteArrayOf(9, (size shr 16).toByte(), (size shr 8).toByte(), size.toByte(), 0, 0, 0, 0, 0, 0, 0)
+        val e = assertThrows(IOException::class.java) { read(start + head).next() }
+        assertEquals("FLV tag of $size bytes", e.message)
+        // the largest allowed one is still read
+        val body = ByteArray(Flv.MAX_TAG_BYTES).also { it[0] = 0x17; it[1] = 2 } // an AVC end-of-sequence tag: skipped
+        assertThrows(java.io.EOFException::class.java) { read(start + tag(9, 0, body)).next() }
+    }
 }

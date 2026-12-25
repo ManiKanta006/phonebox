@@ -17,10 +17,7 @@ const WWW = path.join(__dirname, '../../android/app/src/main/assets/www');
 // :has() rules whose loss on an engine before Chromium 105 only changes a gap or a size, or belongs to a feature that
 // engine lacks anyway (@container, container units): reviewed one by one when the panel's selectors were written out.
 const ACCEPTED_HAS = [
-  'controls.css .deck-chooser-vertical:has(.deck-output-icon)',
-  'controls.css .deck-chooser-vertical:has(.deck-output-icon) .deck-button',
   'controls.css .w-media-remote:has(>.deck-media-header)',
-  'style.css .w-analog:has(.an-l) .analog',
   'style.css .kp-card:has(.kp-mini) .kp-status',
   'style.css .gd-temp.gd-compact:has(> span)',
   'style.css .gd-rows:has(.meter:nth-child(4)) + .gd-chips',

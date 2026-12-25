@@ -1,0 +1,28 @@
+// The Notifications widget: how many are unread, and its option for the page dots and the night screen (#991).
+window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData || {}, {
+  "en": {"strings": {"w.notesUnread": "{n} unread"}},
+  "tr": {"strings": {"w.notesUnread": "{n} okunmamış"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Okunmamış uyarı ve hataları sayfa noktalarında ve gece ekranında göster"}},
+  "de": {"strings": {"w.notesUnread": "{n} ungelesen"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Ungelesene Warnungen und Fehler an den Seitenpunkten und auf dem Nachtbildschirm zeigen"}},
+  "fr": {"strings": {"w.notesUnread": "{n} non lues"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Montrer les avertissements et erreurs non lus sur les points de page et l’écran de nuit"}},
+  "es": {"strings": {"w.notesUnread": "{n} sin leer"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Mostrar las advertencias y los errores sin leer en los puntos de página y la pantalla nocturna"}},
+  "it": {"strings": {"w.notesUnread": "{n} non lette"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Mostra avvisi ed errori non letti sui punti delle pagine e sulla schermata notturna"}},
+  "pt": {"strings": {"w.notesUnread": "{n} por ler"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Mostrar avisos e erros por ler nos pontos das páginas e no ecrã noturno"}},
+  "pt-BR": {"strings": {"w.notesUnread": "{n} não lidas"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Mostrar avisos e erros não lidos nos pontos das páginas e na tela noturna"}},
+  "ro": {"strings": {"w.notesUnread": "{n} necitite"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Arată avertismentele și erorile necitite pe punctele paginilor și pe ecranul de noapte"}},
+  "nl": {"strings": {"w.notesUnread": "{n} ongelezen"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Ongelezen waarschuwingen en fouten tonen bij de paginastippen en op het nachtscherm"}},
+  "pl": {"strings": {"w.notesUnread": "Nieprzeczytane: {n}"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Pokazuj nieprzeczytane ostrzeżenia i błędy na kropkach stron i ekranie nocnym"}},
+  "ru": {"strings": {"w.notesUnread": "Непрочитанных: {n}"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Показывать непрочитанные предупреждения и ошибки на точках страниц и ночном экране"}},
+  "el": {"strings": {"w.notesUnread": "{n} μη αναγνωσμένες"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Εμφάνιση μη αναγνωσμένων προειδοποιήσεων και σφαλμάτων στις τελείες σελίδων και στη νυχτερινή οθόνη"}},
+  "vi": {"strings": {"w.notesUnread": "{n} chưa đọc"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Hiện cảnh báo và lỗi chưa đọc trên các chấm trang và màn hình ban đêm"}},
+  "zh": {"strings": {"w.notesUnread": "{n} 条未读"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "在页面圆点和夜间屏幕上显示未读的警告和错误"}},
+  "ja": {"strings": {"w.notesUnread": "未読 {n} 件"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "未読の警告とエラーをページのドットと夜間画面に表示"}},
+  "ko": {"strings": {"w.notesUnread": "읽지 않음 {n}개"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "읽지 않은 경고와 오류를 페이지 점과 야간 화면에 표시"}},
+  "id": {"strings": {"w.notesUnread": "{n} belum dibaca"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Tampilkan peringatan dan kesalahan yang belum dibaca pada titik halaman dan layar malam"}},
+  "th": {"strings": {"w.notesUnread": "ยังไม่ได้อ่าน {n} รายการ"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "แสดงคำเตือนและข้อผิดพลาดที่ยังไม่ได้อ่านบนจุดหน้าและหน้าจอกลางคืน"}},
+  "uk": {"strings": {"w.notesUnread": "Непрочитаних: {n}"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Показувати непрочитані попередження й помилки на крапках сторінок і нічному екрані"}},
+  "hi": {"strings": {"w.notesUnread": "{n} अपठित"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "अपठित चेतावनियाँ और त्रुटियाँ पेज के बिंदुओं और रात की स्क्रीन पर दिखाएँ"}},
+  "cs": {"strings": {"w.notesUnread": "Nepřečtené: {n}"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "Zobrazovat nepřečtená varování a chyby u teček stránek a na noční obrazovce"}},
+  "ar": {"strings": {"w.notesUnread": "{n} غير مقروءة"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "إظهار التحذيرات والأخطاء غير المقروءة على نقاط الصفحات وشاشة الليل"}},
+  "zh-Hant": {"strings": {"w.notesUnread": "{n} 則未讀"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "在頁面圓點和夜間畫面上顯示未讀的警告和錯誤"}},
+  "fa": {"strings": {"w.notesUnread": "{n} خوانده‌نشده"}, "catalog": {"Show unread warnings and errors on the page dots and the night screen": "نمایش هشدارها و خطاهای خوانده‌نشده روی نقطه‌های صفحه و صفحهٔ شب"}}
+}));

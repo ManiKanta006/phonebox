@@ -8,8 +8,11 @@ public static class PanelWidgets
     /// Stack card), if it is on an enabled page this phone shows and (in a stack) an enabled card. Null otherwise: there
     /// is no fallback to another widget, so each widget's own options decide.
     /// </summary>
-    public static WidgetConfig? Find(AgentConfig c, string? deviceId, string? key, string type) => string.IsNullOrEmpty(key) ? null
-        : Keyed(c.PagesFor(deviceId)).FirstOrDefault(x => x.W.Type == type && x.Key == key).W;
+    public static WidgetConfig? Find(AgentConfig c, string? deviceId, string? key, string type) =>
+        FindOnPages(c.PagesFor(deviceId), key, type);
+
+    internal static WidgetConfig? FindOnPages(IEnumerable<PageConfig> pages, string? key, string type) =>
+        string.IsNullOrEmpty(key) ? null : Keyed(pages).FirstOrDefault(x => x.W.Type == type && x.Key == key).W;
 
     /// <summary>Every widget of <paramref name="type"/> on an enabled page of any phone (and, in a stack, an enabled card).</summary>
     public static IEnumerable<WidgetConfig> OnEnabledPages(AgentConfig c, string type) => Keyed(c.Pages).Select(x => x.W).Where(w => w.Type == type);

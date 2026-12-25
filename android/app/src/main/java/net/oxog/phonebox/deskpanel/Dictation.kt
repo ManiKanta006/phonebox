@@ -24,7 +24,12 @@ import java.util.concurrent.atomic.AtomicInteger
  * cancel act only on the session they name, so one widget can never end another's. A sandboxed widget frame never
  * sees the results. Nothing is stored. SpeechRecognizer must be used on the main thread, so every entry point posts there.
  */
-class Dictation(private val activity: Activity, private val js: (String) -> Unit) {
+class Dictation(
+    private val activity: Activity,
+    /** Asked on the main thread, where the pause runs: a session asked for as the panel paused does not start. */
+    private val mayListen: () -> Boolean = { true },
+    private val js: (String) -> Unit,
+) {
     private val main = Handler(Looper.getMainLooper())
     private val ids = AtomicInteger()
     private var recognizer: SpeechRecognizer? = null
@@ -40,6 +45,8 @@ class Dictation(private val activity: Activity, private val js: (String) -> Unit
     fun start(lang: String, offline: Boolean): Int {
         val request = Request(ids.incrementAndGet(), lang, offline)
         main.post {
+            // a tap that raced the pause: the cancel in onPause has run already, so nothing would end this session
+            if (!mayListen()) { send("error", "cancelled", request.id); return@post }
             if (!granted()) {
                 // a newer request replaces one still waiting for the permission prompt
                 waitingFor?.let { send("error", "cancelled", it.id) }

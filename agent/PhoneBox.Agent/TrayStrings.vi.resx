@@ -57,4 +57,7 @@
     <data xml:space="preserve" name="usbWaiting">
         <value>{0} đang cắm qua USB và chờ bạn tin cậy. Nhấp để mở phần cài đặt.</value>
     </data>
+    <data xml:space="preserve" name="openPanelFailed">
+        <value>PhoneBox không mở được bảng điều khiển trên điện thoại. Hãy kiểm tra điện thoại vẫn còn kết nối rồi thử lại.</value>
+    </data>
 </root>

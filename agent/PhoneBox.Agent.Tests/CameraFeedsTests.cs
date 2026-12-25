@@ -338,6 +338,28 @@ public sealed class CameraFeedsTests : IDisposable
     }
 
     [Fact]
+    public void ACameraThatSendsOnePictureAndDropsWaitsLongerEachTime_OneThatRanAWhileStartsOver()
+    {
+        var (feeds, runs, advance) = Make(Store());
+        using var _ = feeds;
+        feeds.Frame(null, "p/w");
+        long Restart(int run, long ranMs)
+        {
+            runs[run].Frame(Jpeg(1));                    // a picture, then the link drops
+            for (long t = 0; t < ranMs; t += 1000) { advance(1000); runs[run].Frame(Jpeg(1)); feeds.Frame(null, "p/w"); feeds.Tick(); }
+            runs[run].Run.HasEnded = true;
+            advance(1000); feeds.Frame(null, "p/w"); feeds.Tick();
+            long waited = 0;
+            while (runs.Count == run + 1) { advance(500); waited += 500; feeds.Frame(null, "p/w"); feeds.Tick(); }
+            return waited;
+        }
+        Assert.Equal(2000, Restart(0, 0));
+        Assert.Equal(4000, Restart(1, 0));               // one picture is not enough to start the pause over
+        Assert.Equal(8000, Restart(2, 0));
+        Assert.Equal(2000, Restart(3, CameraFeeds.HealthyMs)); // it ran half a minute: a new failure
+    }
+
+    [Fact]
     public void WithoutFfmpegNothingStartsAndThePanelIsTold()
     {
         var (feeds, runs, _) = Make(Store(), ffmpeg: null);

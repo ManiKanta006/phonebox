@@ -29,6 +29,8 @@ public sealed partial class SessionMonitor
 
     private readonly ConcurrentDictionary<string, (DateTime LastWrite, long Length, DshDetails Details)> _dshDetails = new();
     private readonly ConcurrentDictionary<string, long> _dshLargeReadAt = new();
+    // session id -> its log file, for the phone's conversation panel
+    private readonly ConcurrentDictionary<string, string> _dshPaths = new();
     private string? _dshRoot;
     private long _nextDshDiscovery;
     private string[] _dshFiles = [];
@@ -80,6 +82,8 @@ public sealed partial class SessionMonitor
         var active = files.Select(f => f.FullName).ToHashSet();
         foreach (var stale in _dshDetails.Keys.Where(p => !active.Contains(p))) _dshDetails.TryRemove(stale, out _);
         foreach (var stale in _dshLargeReadAt.Keys.Where(p => !active.Contains(p))) _dshLargeReadAt.TryRemove(stale, out _);
+        foreach (var stale in _dshPaths.Where(kv => !active.Contains(kv.Value)).ToList())
+            if (_dshPaths.TryRemove(stale.Key, out _)) DshTranscript.ForgetPath(stale.Value);
 
         foreach (var f in files)
         {
@@ -115,6 +119,7 @@ public sealed partial class SessionMonitor
                 if (!_dshDetails.TryGetValue(f.FullName, out var last)) continue;
                 d = last.Details;
             }
+            _dshPaths[d.Id] = f.FullName;
             // A waiting session writes nothing for as long as it waits, so give it longer than a working one before
             // treating the quiet log as no longer live. A turn that never ended is then shown as idle.
             var staleAfter = d.Status == "waiting" ? TimeSpan.FromMinutes(30) : TimeSpan.FromMinutes(10);
@@ -143,6 +148,7 @@ public sealed partial class SessionMonitor
         // then complete, without keeping the decoded text. Above it only the header and the tail state are known.
         var partial = file.Length > MaxDshCompressedBytes;
         string? headerLine = null;
+        string? headText = null;
         IEnumerable<string> lines;
         if (!partial)
         {
@@ -151,6 +157,7 @@ public sealed partial class SessionMonitor
         else
         {
             var head = DshZstd.Read(file, 0, MaxDshChars, out _);
+            headText = head;
             headerLine = head.Split('\n')[0];
             var from = DshZstd.FrameStartAtOrAfter(file, file.Length - DshTailWindowBytes);
             lines = from >= 0 ? DshZstd.ReadLines(file, from) : Array.Empty<string>();
@@ -180,6 +187,38 @@ public sealed partial class SessionMonitor
         // DSH reports the usage of each assistant message, so a whole-file session's totals are their sum.
         long totalTokens = 0, inputTokens = 0, outputTokens = 0, cachedTokens = 0;
         var sawUsage = false;
+        // For a log over the compressed ceiling, the title and model are near the beginning, while the tail only
+        // carries the current turn state. Read those two values from the retained head, then let the tail override.
+        if (headText is not null)
+        {
+            foreach (var line in headText.Split('\n'))
+            {
+                if (!line.Contains("\"session/title\"", StringComparison.Ordinal)
+                    && !line.Contains("\"request/header\"", StringComparison.Ordinal)) continue;
+                try
+                {
+                    using var hdoc = JsonDocument.Parse(line);
+                    var he = hdoc.RootElement;
+                    if (he.ValueKind != JsonValueKind.Object) continue;
+                    if (!he.TryGetProperty("data", out var hdata) || hdata.ValueKind != JsonValueKind.Object) continue;
+                    switch (JStr(he, "type"))
+                    {
+                        case "session/title":
+                            title = JStr(hdata, "title") ?? title;
+                            break;
+                        case "request/header":
+                            if (hdata.TryGetProperty("header", out var hh) && hh.ValueKind == JsonValueKind.Object
+                                && hh.TryGetProperty("config", out var hc) && hc.ValueKind == JsonValueKind.Object)
+                            {
+                                model = JStr(hc, "model");
+                                effort = JStr(hc, "reasoningEffort");
+                            }
+                            break;
+                    }
+                }
+                catch (JsonException) { /* the retained head may end in the middle of a line */ }
+            }
+        }
 
         foreach (var line in lines)
         {
@@ -272,11 +311,20 @@ public sealed partial class SessionMonitor
             sawUsage && !partial ? outputTokens : null, sawUsage && !partial ? cachedTokens : null);
     }
 
+    /// <summary>The log of one DSH session the monitor currently sees, for its conversation panel.</summary>
+    public string? DshLogPath(string sessionId)
+    {
+        var key = sessionId.StartsWith("dsh:", StringComparison.Ordinal) ? sessionId["dsh:".Length..] : sessionId;
+        return _dshPaths.TryGetValue(key, out var path) ? path : null;
+    }
+
     /// <summary>Forget everything read from the DSH folder, for when the switch is turned off.</summary>
     internal void ClearDshCache()
     {
         _dshDetails.Clear();
         _dshLargeReadAt.Clear();
+        _dshPaths.Clear();
+        DshTranscript.Clear();
         _dshFiles = [];
         _dshRoot = null;
         _nextDshDiscovery = 0;

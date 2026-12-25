@@ -40,5 +40,22 @@ fun main() {
     check("a direct Wi-Fi reply restores the hold even while the computer is locked",
         StandbyPolicy.tickOnHostAnswer(StandbyPolicy.WIFI_DATA, hostAlive = false, hostLocked = true))
 
+    val present = StandbyPolicy.Presence.PRESENT
+    val absent = StandbyPolicy.Presence.ABSENT
+    val unknown = StandbyPolicy.Presence.UNKNOWN
+    check("a recent answer means the computer is there, paused or not",
+        StandbyPolicy.dataPresence(resumed = false, nowMs = 20_000, lastAnswerMs = 15_000, silenceMs = 12_000) == present &&
+            StandbyPolicy.dataPresence(resumed = true, nowMs = 20_000, lastAnswerMs = 15_000, silenceMs = 12_000) == present)
+    check("a paused panel's silence is unknown, never gone: no release, so no wake over the app the user opened",
+        StandbyPolicy.dataPresence(resumed = false, nowMs = 600_000, lastAnswerMs = 1_000, silenceMs = 12_000) == unknown)
+    check("in front, the same silence means gone",
+        StandbyPolicy.dataPresence(resumed = true, nowMs = 600_000, lastAnswerMs = 1_000, silenceMs = 12_000) == absent)
+    check("a computer that went while the panel was paused is still noticed after the resume, once the grace is over",
+        StandbyPolicy.dataPresence(resumed = true, nowMs = 631_000, lastAnswerMs = 1_000, silenceMs = 12_000) == absent &&
+            StandbyPolicy.graceElapsed(nowMs = 631_000, lostSinceMs = 601_000, graceMs = 30_000))
+    check("in front, 12 s without an answer is gone and a moment less is not",
+        StandbyPolicy.dataPresence(resumed = true, nowMs = 13_000, lastAnswerMs = 1_000, silenceMs = 12_000) == absent &&
+            StandbyPolicy.dataPresence(resumed = true, nowMs = 12_999, lastAnswerMs = 1_000, silenceMs = 12_000) == present)
+
     println("$passed standby policy checks passed")
 }

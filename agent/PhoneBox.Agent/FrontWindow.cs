@@ -7,7 +7,8 @@ namespace PhoneBox.Agent;
 
 /// <summary>
 /// The window in front and the process that owns it (Windows), for everything that follows the focused app: the
-/// "app in front" rule, the App console and Computer time. Only the process is read, never the window's title.
+/// "app in front" rule, the App console and Computer time. Only the process is read; the title only by <see cref="Title"/>,
+/// for a rule about it.
 /// </summary>
 internal static class FrontWindow
 {
@@ -40,6 +41,14 @@ internal static class FrontWindow
         return app == 0 ? front : Named(front.Window, app) ?? front;
     }
 
+    /// <summary>The title of a window ("" when it has none), for the window title and website rules; never logged or sent.</summary>
+    public static string Title(nint window)
+    {
+        var title = new StringBuilder(512);
+        GetWindowText(window, title, title.Capacity);
+        return title.ToString();
+    }
+
     private static Owner? Named(nint window, uint pid)
     {
         try { using var p = Process.GetProcessById((int)pid); return new Owner(window, pid, p.ProcessName); }
@@ -49,6 +58,7 @@ internal static class FrontWindow
     [DllImport("user32.dll")] internal static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint processId);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(nint hwnd, StringBuilder name, int max);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(nint hwnd, StringBuilder text, int max);
     private delegate bool EnumWindowsProc(nint hwnd, nint param);
     [DllImport("user32.dll")] private static extern bool EnumChildWindows(nint parent, EnumWindowsProc callback, nint param);
 }

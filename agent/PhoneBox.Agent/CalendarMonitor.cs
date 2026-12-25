@@ -312,8 +312,9 @@ public static class Ics
             var remainingTicks = DateTime.MaxValue.Ticks - start.Ticks;
             var end = dtEnd is not null && ToUtc(dtEnd, out _, local) is { } en ? en
                 : e.FirstOrDefault(p => p.Name == "DURATION") is { } dur && TryDuration(dur.Value, out var d)
-                    && d.Ticks >= -start.Ticks && d.Ticks <= remainingTicks ? start + d
-                : allDay ? start.AddTicks(Math.Min(TimeSpan.TicksPerDay, remainingTicks)) : start;
+                    && d.Ticks >= -start.Ticks && d.Ticks <= remainingTicks ? start + d : start;
+            // An all-day event with no end, or one on the day it starts as some feeds write it, lasts that day.
+            if (allDay && end <= start) end = start.AddTicks(Math.Min(TimeSpan.TicksPerDay, remainingTicks));
             var length = end - start;
             var title = Unescape(e.FirstOrDefault(p => p.Name == "SUMMARY")?.Value ?? "(no title)");
             var location = e.FirstOrDefault(p => p.Name == "LOCATION")?.Value is { Length: > 0 } loc ? Unescape(loc) : null;

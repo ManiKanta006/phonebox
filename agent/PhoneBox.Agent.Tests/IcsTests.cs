@@ -80,6 +80,19 @@ public class IcsTests
         Assert.Equal(TimeSpan.FromDays(1), Utc(e.End) - Utc(e.Start));
     }
 
+    [Theory] // some feeds end a one-day event on the day it starts, not on the day after
+    [InlineData("DTEND;VALUE=DATE:20261112")]
+    [InlineData("DURATION:P0D")]
+    public void AllDayEventWithoutLengthLastsItsDay(string end)
+    {
+        var ics = Cal($"UID:1\nDTSTART;VALUE=DATE:20261112\n{end}\nSUMMARY:Holiday");
+        var e = Ics.Parse(ics, From, To).Single();
+        Assert.True(e.AllDay);
+        Assert.Equal(TimeSpan.FromDays(1), Utc(e.End) - Utc(e.Start));
+        // still there for the rest of that day
+        Assert.Single(Ics.Parse(ics, new DateTime(2026, 11, 12, 9, 0, 0, DateTimeKind.Utc), To));
+    }
+
     [Fact]
     public void TimeZoneIsApplied()
     {

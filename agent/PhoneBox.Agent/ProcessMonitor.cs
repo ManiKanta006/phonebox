@@ -594,8 +594,11 @@ public sealed class ProcessMonitor(ILogger<ProcessMonitor> log, SessionMonitor s
         finally { CloseHandle(h); }
     }
 
-    /// <summary>Reads a process's command line (ProcessCommandLineInformation) and returns the arguments only.</summary>
-    private static string? ReadArgs(int pid)
+    /// <summary>A process's arguments, shortened for the phone.</summary>
+    private static string? ReadArgs(int pid) => ShortenArgs(CommandLine(pid));
+
+    /// <summary>Reads a process's whole command line (ProcessCommandLineInformation), or null.</summary>
+    internal static string? CommandLine(int pid)
     {
         var h = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, pid);
         if (h == 0) return null;
@@ -608,8 +611,7 @@ public sealed class ProcessMonitor(ILogger<ProcessMonitor> log, SessionMonitor s
             {
                 if (NtQueryInformationProcess(h, 60, buf, len, out _) != 0) return null;
                 var chars = (ushort)Marshal.ReadInt16(buf) / 2; // UNICODE_STRING.Length is an unsigned USHORT in bytes
-                var cmd = Marshal.PtrToStringUni(Marshal.ReadIntPtr(buf, IntPtr.Size), chars);
-                return ShortenArgs(cmd);
+                return Marshal.PtrToStringUni(Marshal.ReadIntPtr(buf, IntPtr.Size), chars);
             }
             finally { Marshal.FreeHGlobal(buf); }
         }

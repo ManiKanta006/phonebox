@@ -35,7 +35,8 @@
 
 <p align="center">
   <a href="https://ersinkoc.github.io/phonebox/"><b>جرب العرض الحي</b></a> ·
-  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>تنزيل</b></a>
+  <a href="#windows-installer"><b>تنزيل لنظام Windows</b></a> ·
+  <a href="https://github.com/ersinkoc/phonebox/releases/latest"><b>كل التنزيلات</b></a>
 </p>
 
 <p align="center"><img src="hero-0.6.png" width="900" alt="ثلاثة هواتف Android تعرض صفحات الأتمتة والصفحة الرئيسية والمخطّط في PhoneBox"></p>
@@ -56,6 +57,24 @@
 تحتاج إلى هاتف يعمل بنظام Android 5.0 أو أحدث (يُفضّل Android 6 أو أحدث) وحاسوب مدعوم. يتضمّن الوكيل بيئة تشغيل ‎.NET.
 
 ### 1. تثبيت وكيل الحاسوب
+
+<a id="windows-installer"></a>
+
+#### مثبّت Windows
+
+لنظام **Windows 10/11 x64**، من دون سطر أوامر:
+
+1. افتح [أحدث إصدار](https://github.com/ersinkoc/phonebox/releases/latest)، ثم نزّل `PhoneBox-<version>-win-x64-setup.exe` من قسم **Assets**.
+2. شغّل الملف. لا يحتاج إلى صلاحيات المسؤول. في النهاية، اترك خيار **Start PhoneBox now** محدّدًا.
+3. انقر نقرًا مزدوجًا على أيقونة PhoneBox بجوار الساعة لفتح الإعدادات (العنوان الافتراضي <http://127.0.0.1:8765>).
+
+> **قد يعرض Windows تحذيرًا:** المثبّت غير موقّع رقميًا بعد، لذلك قد يحذّرك SmartScreen. إذا نزّلته من صفحة إصدارات هذا المستودع، فاختر **مزيد من المعلومات ← التشغيل على أي حال** (*More info → Run anyway*). إذا حظره Smart App Control فلن يظهر هذا الخيار: أبقِ الحماية مفعّلة وراجع [تحذيرات التثبيت](SETUP.md#quick-start).
+
+لا يتضمّن المثبّت أداة adb اللازمة للاتصال عبر **USB**: نفّذ `winget install Google.PlatformTools` في سطر الأوامر، أو استخدم برنامج الإعداد النصي أدناه الذي يعرض تثبيتها. يعمل **Wi-Fi** من دون adb.
+
+كما أن المثبّت لا يثبّت تطبيق الهاتف: بعد توصيل الهاتف عبر USB، اختر **الإعدادات العامة ← تثبيت تطبيق الهاتف** في الإعدادات.
+
+#### برنامج الإعداد النصي
 
 في Windows 10 أو 11 بمعمارية x64، نفّذ الأمر التالي في PowerShell.
 
